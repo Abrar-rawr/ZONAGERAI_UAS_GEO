@@ -1094,6 +1094,9 @@ body.in-map.map-ready #map {
 .sheet-handle-bar {
     display: none;
 }
+.sheet-peek-bar {
+    display: none;
+}
 
 /* Override qgis2web.css light-forced Leaflet controls */
 .leaflet-container {
@@ -1352,40 +1355,6 @@ body.panel-closed #rpanel {
 }
 .rview.active {
     display: flex;
-}
-
-.rp-wilbar {
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--line);
-    background-color: var(--accent-soft);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 20px;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-.rp-reset {
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 6px;
-    border: 1px solid var(--line-strong);
-    background-color: var(--bg-surface);
-    color: var(--text-secondary);
-    font: 500 12px/1 var(--font-sans);
-    cursor: pointer;
-    display: none;
-    transition: background-color 150ms var(--ease), color 150ms var(--ease);
-}
-.rp-reset.show {
-    display: inline-flex;
-    align-items: center;
-}
-.rp-reset:hover {
-    background-color: var(--bg-raised);
-    color: var(--text-primary);
 }
 
 .rp-pad {
@@ -2139,7 +2108,12 @@ body:not(.in-map) #legendbox {
         opacity: 1;
         pointer-events: auto;
     }
-    body.in-map:not(.panel-closed) #legendbox {
+    body.in-map.sheet-peek #legendbox {
+        opacity: 1;
+        pointer-events: auto;
+        bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    }
+    body.in-map:not(.sheet-peek):not(.panel-closed) #legendbox {
         opacity: 0;
         pointer-events: none;
     }
@@ -2149,7 +2123,7 @@ body:not(.in-map) #legendbox {
         justify-content: center;
         flex: none;
         width: 100%;
-        height: 24px;
+        height: 18px;
         padding: 0;
         border: 0;
         background-color: var(--bg-surface);
@@ -2162,15 +2136,18 @@ body:not(.in-map) #legendbox {
         border-radius: 99px;
         background-color: var(--line-strong);
     }
+    .sheet-peek-bar {
+        display: none;
+    }
     #rpanel {
         top: auto;
         left: 0;
         right: 0;
         bottom: 0;
         width: 100%;
-        height: 50dvh;
-        min-height: 310px;
-        max-height: calc(100dvh - 56px);
+        height: 54dvh;
+        min-height: 320px;
+        max-height: calc(100dvh - 52px);
         z-index: 1002;
         border-right: 0;
         border-top: 1px solid var(--line-strong);
@@ -2180,14 +2157,93 @@ body:not(.in-map) #legendbox {
         overscroll-behavior: contain;
         transition: transform 260ms var(--ease), height 260ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s;
     }
+    #rpanel.is-peek {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background-color: var(--bg-surface);
+    }
+    #rpanel.is-peek .sheet-peek-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 2px 14px 12px;
+        background-color: var(--bg-surface);
+    }
+    #rpanel.is-peek .dock-top,
+    #rpanel.is-peek .rview {
+        display: none !important;
+    }
+    .sp-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .sp-title {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 18px;
+        color: var(--text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .sp-sub {
+        font-size: 11.5px;
+        line-height: 15px;
+        color: var(--text-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .sp-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+    }
+    .sp-btn-ic {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background-color: var(--bg-raised);
+        color: var(--text-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .sp-btn-list {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 0;
+        background-color: var(--btn-primary-bg);
+        color: var(--btn-primary-text);
+        font: 600 12.5px/1 var(--font-sans);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
     #rpanel.sheet-tall {
-        height: 82dvh;
+        height: 86dvh;
     }
     body.in-map #rpanel,
     body.in-map.map-ready #rpanel {
         transition: transform 260ms var(--ease), height 260ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s;
     }
     body:not(.in-map) #rpanel,
+    body:not(.in-map) #rpanel.is-peek,
     body.panel-closed #rpanel {
         transform: translateY(100%);
         pointer-events: none;
@@ -2195,12 +2251,17 @@ body:not(.in-map) #legendbox {
         transition: transform 240ms var(--ease), height 240ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 240ms;
     }
     .dock-top {
-        padding: 2px 14px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 12px 8px;
     }
     .dock-brand-row {
+        order: 2;
+        flex: none;
         align-items: center;
     }
-    .dock-sub {
+    .dock-brand-wrap {
         display: none;
     }
     .dock-min {
@@ -2208,40 +2269,38 @@ body:not(.in-map) #legendbox {
         height: 34px;
         touch-action: manipulation;
     }
+    .dock-min .ic {
+        transform: rotate(-90deg);
+    }
     .segbar {
-        margin-top: 6px;
+        order: 1;
+        flex: 1;
+        margin-top: 0;
         padding: 3px;
     }
     .segtab {
-        height: 32px;
-        font-size: 12.5px;
-        touch-action: manipulation;
-    }
-    .rp-wilbar {
-        padding: 6px 14px;
-        font-size: 12.5px;
-        line-height: 18px;
-    }
-    .rp-reset {
-        height: 26px;
-        padding: 0 9px;
-        font-size: 11.5px;
+        height: 30px;
+        font-size: 12px;
+        padding: 0 6px;
+        gap: 4px;
         touch-action: manipulation;
     }
     .rp-pad {
         flex: none;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 8px;
-        padding: 8px 14px 10px;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        gap: 6px;
+        padding: 6px 12px 8px;
     }
     .rp-search-ic {
-        left: 10px;
+        left: 9px;
+        width: 14px;
+        height: 14px;
     }
     .rp-search {
-        height: 38px;
+        height: 34px;
         font-size: 16px;
-        padding: 0 10px 0 32px;
+        padding: 0 8px 0 30px;
     }
     .rp-wil {
         min-width: 0;
@@ -2252,9 +2311,9 @@ body:not(.in-map) #legendbox {
     .rp-wil select {
         width: 100%;
         min-width: 0;
-        height: 38px;
-        font-size: 14px;
-        padding: 0 8px;
+        height: 34px;
+        font-size: 13.5px;
+        padding: 0 6px;
     }
     .rp-chips {
         grid-column: 1 / -1;
@@ -2270,19 +2329,19 @@ body:not(.in-map) #legendbox {
     }
     .rp-chip {
         flex: none;
-        height: 30px;
-        padding: 0 11px;
+        height: 28px;
+        padding: 0 10px;
         border-radius: 99px;
-        font-size: 12px;
+        font-size: 11.5px;
         touch-action: manipulation;
     }
     .rp-stats {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 6px;
+        gap: 5px;
     }
     .rp-stat-box {
-        padding: 6px 8px;
-        min-height: 46px;
+        padding: 5px 6px;
+        min-height: 42px;
         gap: 2px;
         touch-action: manipulation;
     }
@@ -2290,31 +2349,36 @@ body:not(.in-map) #legendbox {
         gap: 4px;
     }
     .rp-stat-box small {
-        font-size: 10.5px;
+        font-size: 10px;
+        line-height: 13px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     .rp-stat-box b {
-        font-size: 16px;
-        line-height: 20px;
+        font-size: 15px;
+        line-height: 18px;
+    }
+    .rp-mix-meta {
+        font-size: 11px;
+        line-height: 14px;
     }
     .rp-scroll {
-        padding: 14px;
-        padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        padding: 12px;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
     }
     .rview[data-view="jelajah"] .rp-scroll {
-        padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px));
+        padding: 0 12px calc(36px + env(safe-area-inset-bottom, 0px));
     }
     .rp-summary {
-        padding: 10px 0;
-        gap: 8px;
+        padding: 8px 0 10px;
+        gap: 6px;
     }
     .rview[data-view="jelajah"] .rp-sec-row {
-        margin: 0 -14px 6px;
-        padding: 8px 14px 6px;
+        margin: 0 -12px 6px;
+        padding: 7px 12px 6px;
     }
     #kpList {
         gap: 6px;
@@ -2342,19 +2406,9 @@ body:not(.in-map) #legendbox {
         line-height: 38px !important;
         touch-action: manipulation;
     }
-    #openDock {
-        top: calc(12px + env(safe-area-inset-top, 0px));
-        left: 60px;
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 10px;
-        touch-action: manipulation;
-    }
-    #openDock span {
-        max-width: 150px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    #openDock,
+    body.in-map.panel-closed #openDock {
+        display: none !important;
     }
     #toppills {
         top: calc(12px + env(safe-area-inset-top, 0px));
@@ -2366,11 +2420,11 @@ body:not(.in-map) #legendbox {
     }
     #legendbox {
         width: min(236px, calc(100vw - 24px));
-        bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(108px + env(safe-area-inset-bottom, 0px));
         right: 12px;
     }
     .leaflet-bottom.leaflet-right {
-        bottom: env(safe-area-inset-bottom, 0px);
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     }
     .leaflet-popup-content {
         width: min(272px, calc(100vw - 40px)) !important;

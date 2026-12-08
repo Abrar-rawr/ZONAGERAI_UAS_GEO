@@ -15,12 +15,18 @@
         if (!document.body.classList.contains('in-map')) return;
         clearTimeout(_resizeTimer);
         _resizeTimer = setTimeout(function () {
+            if (window.innerWidth > 760) {
+                setMobileSheet('desktop');
+                map.invalidateSize();
+            } else if (document.body.classList.contains('panel-closed') || !rpanelEl || (!rpanelEl.classList.contains('is-peek') && !rpanelEl.classList.contains('sheet-tall'))) {
+                setMobileSheet('peek');
+            }
             var opts = getDefaultFitOpts();
             var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
                 opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
                 opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
             ));
-            map.setMinZoom(Math.max(11, z - 0.5));
+            map.setMinZoom(Math.max(10, z - 0.5));
         }, 150);
     });
 
@@ -587,8 +593,8 @@
                     opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
                     opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
                 ));
-                map.setMinZoom(Math.max(11, z - 0.5));
-                map.setView([-3.324, 114.59], Math.max(11, z - 0.8), { animate: false });
+                map.setMinZoom(Math.max(10, z - 0.5));
+                map.setView([-3.324, 114.59], Math.max(10, z - 0.8), { animate: false });
                 setTimeout(function () {
                     opts.duration = 0.95;
                     opts.easeLinearity = 0.22;
@@ -629,47 +635,91 @@
         var collapsed = legendBox.classList.toggle('collapsed');
         lgToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     };
+    /* Segmented tab switching + 3-State Mobile Bottom Sheet (PEEK / HALF / TALL) */
+    var rpanelEl = $('rpanel');
+    var sheetHandle = $('sheetHandle');
+    var sheetPeek = $('sheetPeek');
+    var sheetPeekInfo = $('sheetPeekInfo');
+    var spTitle = $('spTitle'), spSub = $('spSub');
+    var spLayerBtn = $('spLayerBtn'), spListBtn = $('spListBtn');
+
+    function getSheetMode() {
+        if (window.innerWidth > 760 || !rpanelEl) return 'desktop';
+        if (rpanelEl.classList.contains('is-peek')) return 'peek';
+        if (rpanelEl.classList.contains('sheet-tall')) return 'tall';
+        return 'half';
+    }
+
+    function setMobileSheet(mode) {
+        if (!rpanelEl) return;
+        if (window.innerWidth > 760 || mode === 'desktop') {
+            rpanelEl.classList.remove('is-peek', 'sheet-tall');
+            document.body.classList.remove('sheet-peek', 'sheet-expanded');
+            return;
+        }
+        document.body.classList.remove('panel-closed');
+        if (mode === 'peek') {
+            rpanelEl.classList.add('is-peek');
+            rpanelEl.classList.remove('sheet-tall');
+            document.body.classList.add('sheet-peek');
+            document.body.classList.remove('sheet-expanded');
+        } else if (mode === 'tall') {
+            rpanelEl.classList.remove('is-peek');
+            rpanelEl.classList.add('sheet-tall');
+            document.body.classList.remove('sheet-peek');
+            document.body.classList.add('sheet-expanded');
+        } else {
+            rpanelEl.classList.remove('is-peek', 'sheet-tall');
+            document.body.classList.remove('sheet-peek', 'sheet-expanded');
+        }
+    }
+
     if (window.innerWidth <= 760) {
-        document.body.classList.add('panel-closed');
+        setMobileSheet('peek');
         legendBox.classList.add('collapsed');
         lgToggle.setAttribute('aria-expanded', 'false');
     }
 
-    /* Segmented tab switching + collapse panel kiri / bottom sheet HP */
-    var rpanelEl = $('rpanel');
-    var sheetHandle = $('sheetHandle');
-    function setSheetTall(tall) {
-        if (!rpanelEl) return;
-        rpanelEl.classList.toggle('sheet-tall', !!tall);
-        document.body.classList.toggle('sheet-expanded', !!tall);
-    }
-    if (sheetHandle) {
-        var _dragY = null;
-        sheetHandle.addEventListener('touchstart', function (e) {
-            if (e.touches && e.touches[0]) _dragY = e.touches[0].clientY;
+    var _didDrag = false;
+    function attachSheetSwipe(el) {
+        if (!el) return;
+        var dragY = null;
+        el.addEventListener('touchstart', function (e) {
+            if (e.touches && e.touches[0]) dragY = e.touches[0].clientY;
         }, { passive: true });
-        sheetHandle.addEventListener('touchend', function (e) {
-            if (_dragY === null || !e.changedTouches || !e.changedTouches[0]) return;
-            var dy = e.changedTouches[0].clientY - _dragY;
-            _dragY = null;
-            if (dy < -32) {
-                setSheetTall(true);
-            } else if (dy > 38) {
-                if (rpanelEl && rpanelEl.classList.contains('sheet-tall')) {
-                    setSheetTall(false);
-                } else {
-                    document.body.classList.add('panel-closed');
-                }
+        el.addEventListener('touchend', function (e) {
+            if (dragY === null || !e.changedTouches || !e.changedTouches[0]) return;
+            var dy = e.changedTouches[0].clientY - dragY;
+            dragY = null;
+            var cur = getSheetMode();
+            if (dy < -28) {
+                _didDrag = true;
+                setMobileSheet(cur === 'peek' ? 'half' : 'tall');
+            } else if (dy > 32) {
+                _didDrag = true;
+                setMobileSheet(cur === 'tall' ? 'half' : 'peek');
             }
+            if (_didDrag) setTimeout(function () { _didDrag = false; }, 350);
         }, { passive: true });
+    }
+    attachSheetSwipe(sheetHandle);
+    attachSheetSwipe(sheetPeek);
+    attachSheetSwipe(document.querySelector('#rpanel .dock-top'));
+
+    if (sheetHandle) {
         sheetHandle.onclick = function () {
-            if (rpanelEl) setSheetTall(!rpanelEl.classList.contains('sheet-tall'));
+            if (_didDrag) { _didDrag = false; return; }
+            var cur = getSheetMode();
+            setMobileSheet(cur === 'peek' ? 'half' : (cur === 'half' ? 'tall' : 'half'));
         };
     }
 
     var openDockLabel = $('openDock') && $('openDock').querySelector('span');
-    function openTab(tabName, keepClosed) {
-        if (!keepClosed) document.body.classList.remove('panel-closed');
+    function openTab(tabName, keepState) {
+        if (!keepState) {
+            if (window.innerWidth <= 760) setMobileSheet('half');
+            else document.body.classList.remove('panel-closed');
+        }
         document.querySelectorAll('#rpanel .segtab').forEach(function (b) {
             var isAct = b.dataset.tab === tabName;
             b.classList.toggle('active', isAct);
@@ -683,27 +733,73 @@
     document.querySelectorAll('#rpanel .segtab').forEach(function (btn) {
         btn.onclick = function () { openTab(btn.dataset.tab); };
     });
+    if (sheetPeekInfo) {
+        sheetPeekInfo.onclick = function () {
+            if (_didDrag) { _didDrag = false; return; }
+            openTab('jelajah');
+        };
+        sheetPeekInfo.onkeydown = function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openTab('jelajah');
+            }
+        };
+    }
+    if (spListBtn) {
+        spListBtn.onclick = function () {
+            if (_didDrag) { _didDrag = false; return; }
+            openTab('jelajah');
+        };
+    }
+    if (spLayerBtn) {
+        spLayerBtn.onclick = function () {
+            if (_didDrag) { _didDrag = false; return; }
+            openTab('layer');
+        };
+    }
     $('btnCollapseDock').onclick = function () {
-        setSheetTall(false);
+        if (window.innerWidth <= 760) {
+            setMobileSheet('peek');
+            return;
+        }
         document.body.classList.add('panel-closed');
         refresh();
     };
     $('openDock').onclick = function () {
-        setSheetTall(false);
         document.body.classList.remove('panel-closed');
         refresh();
     };
     var mobileScrim = $('mobileScrim');
     if (mobileScrim) {
         mobileScrim.onclick = function () {
-            setSheetTall(false);
+            setMobileSheet('half');
         };
     }
 
     /* Filter state & sidebar list rendering */
     var filterWil = '', filterJenis = '', filterQuery = '';
-    var kpList = $('kpList'), kpCount = $('kpCount'), rpWilTitle = $('rpWilTitle'), rpResetWil = $('rpResetWil');
+    var kpList = $('kpList'), kpCount = $('kpCount');
     var rpMixBar = $('rpMixBar'), rpMixWarung = $('rpMixWarung'), rpMixModern = $('rpMixModern');
+    window._focusGeraiMarker = function (marker) {
+        if (!marker) return;
+        var ll = marker.getLatLng();
+        var targetZoom = Math.max(map.getZoom(), 16);
+        if (window.innerWidth <= 760) {
+            var mode = getSheetMode();
+            if (mode === 'tall') {
+                setMobileSheet('half');
+                mode = 'half';
+            }
+            var pt = map.project(ll, targetZoom);
+            pt.y += mode === 'peek' ? 36 : Math.round(window.innerHeight * 0.24);
+            map.flyTo(map.unproject(pt, targetZoom), targetZoom, { duration: 0.55 });
+            setTimeout(function () { marker.openPopup(); }, 300);
+            return;
+        }
+        map.flyTo(ll, targetZoom, { duration: 0.55 });
+        setTimeout(function () { marker.openPopup(); }, 260);
+    };
+
     var lastShownItems = [];
     if (kpList) {
         kpList.onclick = function (e) {
@@ -711,17 +807,7 @@
             if (!row) return;
             var it = lastShownItems[Number(row.dataset.idx)];
             if (!it) return;
-            if (window.innerWidth <= 760) {
-                setSheetTall(false);
-                var ll = it.marker.getLatLng();
-                var pt = map.project(ll, 16);
-                pt.y += Math.round(window.innerHeight * 0.2);
-                map.flyTo(map.unproject(pt, 16), 16, { duration: 0.55 });
-                setTimeout(function () { it.marker.openPopup(); }, 300);
-                return;
-            }
-            map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
-            setTimeout(function () { it.marker.openPopup(); }, 300);
+            window._focusGeraiMarker(it.marker);
         };
     }
 
@@ -756,6 +842,12 @@
         var shown = filterJenis ? matched.filter(function (i) { return i.jenis === filterJenis; }) : matched;
         lastShownItems = shown;
         if (kpCount) kpCount.textContent = shown.length;
+        if (spTitle) spTitle.textContent = filterWil ? ('Kel. ' + filterWil) : 'Seluruh Banjarmasin';
+        if (spSub) {
+            spSub.textContent = filterJenis
+                ? (shown.length + ' gerai tersaring · ' + totalMatched + ' total')
+                : (totalMatched + ' gerai · ' + counts.warung + ' warung, ' + modCount + ' ritel');
+        }
         kpList.innerHTML = '';
         if (!shown.length) {
             kpList.innerHTML = '<div class="kp-empty">Tidak ada gerai yang sesuai</div>';
@@ -863,9 +955,7 @@
     function resetSelection(flyBack) {
         filterWil = '';
         wilSelect.value = '';
-        rpWilTitle.textContent = 'Seluruh Kota Banjarmasin';
         if (openDockLabel) openDockLabel.textContent = 'ZonaGerai';
-        rpResetWil.classList.remove('show');
         if (selectedKel) { selectedKel = null; kelStyle(); }
         renderGeraiList();
         syncJenisLayers();
@@ -875,8 +965,12 @@
 
     function getKelFitOpts() {
         if (window.innerWidth <= 760) {
-            var open = !document.body.classList.contains('panel-closed');
-            var sheetH = open ? Math.round(window.innerHeight * 0.5) : 32;
+            var mode = getSheetMode();
+            if (mode === 'tall') {
+                setMobileSheet('half');
+                mode = 'half';
+            }
+            var sheetH = mode === 'peek' ? 92 : Math.round(window.innerHeight * 0.54);
             return {
                 paddingTopLeft: [18, 62],
                 paddingBottomRight: [18, sheetH + 16],
@@ -897,9 +991,7 @@
         selectedKel = layer;
         filterWil = nama;
         wilSelect.value = nama;
-        rpWilTitle.textContent = 'Kel. ' + nama;
         if (openDockLabel) openDockLabel.textContent = 'Kel. ' + nama;
-        rpResetWil.classList.add('show');
         kelStyle();
         openTab('jelajah', window.innerWidth <= 760);
         renderGeraiList();
@@ -914,13 +1006,20 @@
         var l = kelLayers[nama];
         if (l) window._onSelectKel(l.feature, l);
     };
-    rpResetWil.onclick = function () { resetSelection(true); };
-    $('btnResetMap').onclick = function () { resetSelection(true); };
+    $('btnResetMap').onclick = function () {
+        var sbq = $('sbq');
+        if (sbq) sbq.value = '';
+        filterQuery = '';
+        filterJenis = '';
+        $('jenisChips').querySelectorAll('.rp-chip').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.jenis === '');
+        });
+        resetSelection(true);
+    };
     map.on('click', function (e) {
         var hitMarker = window._findGeraiMarkerAt ? window._findGeraiMarkerAt(e.layerPoint) : null;
         if (hitMarker) {
-            hitMarker.openPopup();
-            map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
+            window._focusGeraiMarker(hitMarker);
             return;
         }
         if (selectedKel) resetSelection(false);
