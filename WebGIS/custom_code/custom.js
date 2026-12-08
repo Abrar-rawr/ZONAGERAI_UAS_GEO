@@ -496,6 +496,13 @@
             MINIMARKET: light ? '#16a34a' : '#4ade80'
         };
 
+        var catRadius = {
+            WARUNG: r300,
+            ALFAMART: r500,
+            INDOMARET: r500,
+            MINIMARKET: r500
+        };
+
         var wavePts = [];
         index.forEach(function (it) {
             var ll = it.marker.getLatLng();
@@ -504,7 +511,7 @@
             wavePts.push({
                 x: pt[0],
                 y: pt[1],
-                r: (it.jenis === 'WARUNG' ? r300 : r500) * 1.18,
+                r: catRadius[it.jenis] || r500,
                 color: col
             });
             var dot = document.createElementNS(ns, 'circle');
