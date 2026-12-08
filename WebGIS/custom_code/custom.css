@@ -1091,6 +1091,9 @@ body.in-map.map-ready #map {
 #mobileScrim {
     display: none;
 }
+.sheet-handle-bar {
+    display: none;
+}
 
 /* Override qgis2web.css light-forced Leaflet controls */
 .leaflet-container {
@@ -2132,66 +2135,134 @@ body:not(.in-map) #legendbox {
         pointer-events: none;
         transition: opacity 220ms var(--ease);
     }
-    body.in-map:not(.panel-closed) #mobileScrim {
+    body.in-map.sheet-expanded:not(.panel-closed) #mobileScrim {
         opacity: 1;
         pointer-events: auto;
     }
-    body.in-map:not(.panel-closed) #toppills,
     body.in-map:not(.panel-closed) #legendbox {
         opacity: 0;
         pointer-events: none;
     }
+    .sheet-handle-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 100%;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        background-color: var(--bg-surface);
+        cursor: pointer;
+        touch-action: none;
+    }
+    .sheet-handle-pill {
+        width: 40px;
+        height: 4px;
+        border-radius: 99px;
+        background-color: var(--line-strong);
+    }
     #rpanel {
-        width: min(86vw, 340px);
-        height: 100dvh;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 50dvh;
+        min-height: 310px;
+        max-height: calc(100dvh - 56px);
         z-index: 1002;
-        border-radius: 0 18px 18px 0;
-        box-shadow: 16px 0 40px rgba(0, 0, 0, 0.42);
-        padding-top: env(safe-area-inset-top, 0px);
+        border-right: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.36);
+        padding-top: 0;
         overscroll-behavior: contain;
+        transition: transform 260ms var(--ease), height 260ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s;
+    }
+    #rpanel.sheet-tall {
+        height: 82dvh;
+    }
+    body.in-map #rpanel,
+    body.in-map.map-ready #rpanel {
+        transition: transform 260ms var(--ease), height 260ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s;
+    }
+    body:not(.in-map) #rpanel,
+    body.panel-closed #rpanel {
+        transform: translateY(100%);
+        pointer-events: none;
+        visibility: hidden;
+        transition: transform 240ms var(--ease), height 240ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 240ms;
     }
     .dock-top {
-        padding: 12px 14px;
+        padding: 2px 14px 8px;
+    }
+    .dock-brand-row {
+        align-items: center;
+    }
+    .dock-sub {
+        display: none;
     }
     .dock-min {
-        width: 40px;
-        height: 40px;
+        width: 34px;
+        height: 34px;
         touch-action: manipulation;
     }
     .segbar {
-        margin-top: 10px;
+        margin-top: 6px;
+        padding: 3px;
     }
     .segtab {
-        height: 38px;
+        height: 32px;
+        font-size: 12.5px;
         touch-action: manipulation;
     }
     .rp-wilbar {
-        padding: 10px 14px;
+        padding: 6px 14px;
+        font-size: 12.5px;
+        line-height: 18px;
     }
     .rp-reset {
-        height: 30px;
-        padding: 0 10px;
+        height: 26px;
+        padding: 0 9px;
+        font-size: 11.5px;
         touch-action: manipulation;
     }
     .rp-pad {
         flex: none;
-        padding: 10px 14px 12px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 8px;
+        padding: 8px 14px 10px;
+    }
+    .rp-search-ic {
+        left: 10px;
     }
     .rp-search {
-        height: 42px;
+        height: 38px;
         font-size: 16px;
+        padding: 0 10px 0 32px;
+    }
+    .rp-wil {
+        min-width: 0;
+    }
+    .rp-wil span {
+        display: none;
     }
     .rp-wil select {
-        height: 42px;
-        font-size: 15px;
+        width: 100%;
+        min-width: 0;
+        height: 38px;
+        font-size: 14px;
+        padding: 0 8px;
     }
     .rp-chips {
+        grid-column: 1 / -1;
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        gap: 8px;
+        gap: 6px;
         padding-bottom: 2px;
     }
     .rp-chips::-webkit-scrollbar {
@@ -2199,47 +2270,58 @@ body:not(.in-map) #legendbox {
     }
     .rp-chip {
         flex: none;
-        height: 34px;
-        padding: 0 12px;
+        height: 30px;
+        padding: 0 11px;
         border-radius: 99px;
-        font-size: 12.5px;
+        font-size: 12px;
         touch-action: manipulation;
     }
     .rp-stats {
-        gap: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
     }
     .rp-stat-box {
-        padding: 8px 10px;
-        min-height: 54px;
+        padding: 6px 8px;
+        min-height: 46px;
+        gap: 2px;
         touch-action: manipulation;
     }
+    .rp-stat-head {
+        gap: 4px;
+    }
+    .rp-stat-box small {
+        font-size: 10.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .rp-stat-box b {
-        font-size: 18px;
-        line-height: 22px;
+        font-size: 16px;
+        line-height: 20px;
     }
     .rp-scroll {
         padding: 14px;
-        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
     }
     .rview[data-view="jelajah"] .rp-scroll {
-        padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
+        padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px));
     }
     .rp-summary {
-        padding: 12px 0;
-        gap: 10px;
+        padding: 10px 0;
+        gap: 8px;
     }
     .rview[data-view="jelajah"] .rp-sec-row {
-        margin: 0 -14px 8px;
-        padding: 10px 14px 8px;
+        margin: 0 -14px 6px;
+        padding: 8px 14px 6px;
     }
     #kpList {
         gap: 6px;
     }
     .kp-item {
-        padding: 10px 12px;
-        min-height: 52px;
+        padding: 8px 10px;
+        min-height: 46px;
         border-radius: 10px;
         border-color: var(--line);
         background-color: var(--bg-surface);

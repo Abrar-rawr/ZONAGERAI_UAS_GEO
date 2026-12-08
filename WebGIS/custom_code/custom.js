@@ -635,7 +635,38 @@
         lgToggle.setAttribute('aria-expanded', 'false');
     }
 
-    /* Segmented tab switching + collapse panel kiri */
+    /* Segmented tab switching + collapse panel kiri / bottom sheet HP */
+    var rpanelEl = $('rpanel');
+    var sheetHandle = $('sheetHandle');
+    function setSheetTall(tall) {
+        if (!rpanelEl) return;
+        rpanelEl.classList.toggle('sheet-tall', !!tall);
+        document.body.classList.toggle('sheet-expanded', !!tall);
+    }
+    if (sheetHandle) {
+        var _dragY = null;
+        sheetHandle.addEventListener('touchstart', function (e) {
+            if (e.touches && e.touches[0]) _dragY = e.touches[0].clientY;
+        }, { passive: true });
+        sheetHandle.addEventListener('touchend', function (e) {
+            if (_dragY === null || !e.changedTouches || !e.changedTouches[0]) return;
+            var dy = e.changedTouches[0].clientY - _dragY;
+            _dragY = null;
+            if (dy < -32) {
+                setSheetTall(true);
+            } else if (dy > 38) {
+                if (rpanelEl && rpanelEl.classList.contains('sheet-tall')) {
+                    setSheetTall(false);
+                } else {
+                    document.body.classList.add('panel-closed');
+                }
+            }
+        }, { passive: true });
+        sheetHandle.onclick = function () {
+            if (rpanelEl) setSheetTall(!rpanelEl.classList.contains('sheet-tall'));
+        };
+    }
+
     var openDockLabel = $('openDock') && $('openDock').querySelector('span');
     function openTab(tabName, keepClosed) {
         if (!keepClosed) document.body.classList.remove('panel-closed');
@@ -653,17 +684,19 @@
         btn.onclick = function () { openTab(btn.dataset.tab); };
     });
     $('btnCollapseDock').onclick = function () {
+        setSheetTall(false);
         document.body.classList.add('panel-closed');
         refresh();
     };
     $('openDock').onclick = function () {
+        setSheetTall(false);
         document.body.classList.remove('panel-closed');
         refresh();
     };
     var mobileScrim = $('mobileScrim');
     if (mobileScrim) {
         mobileScrim.onclick = function () {
-            document.body.classList.add('panel-closed');
+            setSheetTall(false);
         };
     }
 
@@ -679,7 +712,13 @@
             var it = lastShownItems[Number(row.dataset.idx)];
             if (!it) return;
             if (window.innerWidth <= 760) {
-                document.body.classList.add('panel-closed');
+                setSheetTall(false);
+                var ll = it.marker.getLatLng();
+                var pt = map.project(ll, 16);
+                pt.y += Math.round(window.innerHeight * 0.2);
+                map.flyTo(map.unproject(pt, 16), 16, { duration: 0.55 });
+                setTimeout(function () { it.marker.openPopup(); }, 300);
+                return;
             }
             map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
             setTimeout(function () { it.marker.openPopup(); }, 300);
@@ -834,6 +873,21 @@
         if (flyBack) fitDefaultView(true);
     }
 
+    function getKelFitOpts() {
+        if (window.innerWidth <= 760) {
+            var open = !document.body.classList.contains('panel-closed');
+            var sheetH = open ? Math.round(window.innerHeight * 0.5) : 32;
+            return {
+                paddingTopLeft: [18, 62],
+                paddingBottomRight: [18, sheetH + 16],
+                maxZoom: 16,
+                duration: 0.65,
+                easeLinearity: 0.25
+            };
+        }
+        return { padding: [56, 56], maxZoom: 16, duration: 0.65, easeLinearity: 0.25 };
+    }
+
     window._onSelectKel = function (feature, layer) {
         if (selectedKel === layer) {
             resetSelection(true);
@@ -851,7 +905,7 @@
         renderGeraiList();
         syncJenisLayers();
         syncGeraiHighlight();
-        map.flyToBounds(layer.getBounds(), { padding: [56, 56], maxZoom: 16, duration: 0.65, easeLinearity: 0.25 });
+        map.flyToBounds(layer.getBounds(), getKelFitOpts());
     };
 
     wilSelect.onchange = function () {
