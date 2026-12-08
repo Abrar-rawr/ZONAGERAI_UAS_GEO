@@ -34,8 +34,6 @@
         <div id="landing">
             <div class="land-bg" aria-hidden="true">
                 <div class="land-grid"></div>
-                <div class="land-orb orb-a"></div>
-                <div class="land-orb orb-b"></div>
             </div>
 
             <header class="land-nav">
@@ -114,6 +112,10 @@
                                 <span class="mp-coord mono">-3.319° S, 114.590° E</span>
                             </div>
                             <div class="mp-canvas-wrap" title="Klik untuk membuka peta interaktif">
+                                <div class="mp-compass" aria-hidden="true" title="Utara">
+                                    <span class="mono">U</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l4.5 14-4.5-3-4.5 3L12 3Z" fill="var(--accent)"/><path d="M12 14l4.5 3L12 21l-4.5-4 4.5-3Z" fill="currentColor" opacity="0.28"/></svg>
+                                </div>
                                 <svg id="heroMapSvg" class="mp-svg" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                                 <div class="mp-hover-cta" aria-hidden="true">
                                     <span>Jelajahi Peta Interaktif</span>
@@ -164,6 +166,31 @@
                             <span class="ov-stat-label">Wilayah Administratif</span>
                             <strong class="ov-stat-val mono">5</strong>
                             <span class="ov-stat-meta">Kecamatan &amp; 52 kelurahan</span>
+                        </div>
+                    </div>
+
+                    <div class="ov-insights reveal" style="--d:0.08s">
+                        <div class="ins-card">
+                            <div class="ins-head">
+                                <div>
+                                    <h3>Distribusi per Kecamatan</h3>
+                                    <p>Perbandingan warung tradisional vs. ritel modern</p>
+                                </div>
+                                <div class="ins-keys" aria-hidden="true">
+                                    <span><i class="cat-dot is-warung"></i>Warung</span>
+                                    <span><i class="cat-dot is-indo"></i>Ritel modern</span>
+                                </div>
+                            </div>
+                            <div class="ins-bars" id="landKecBars"></div>
+                        </div>
+                        <div class="ins-card">
+                            <div class="ins-head">
+                                <div>
+                                    <h3>5 Kelurahan Terpadat</h3>
+                                    <p>Klik kelurahan untuk langsung menyorot di peta</p>
+                                </div>
+                            </div>
+                            <div class="ins-rank" id="landTopKel"></div>
                         </div>
                     </div>
 
@@ -272,6 +299,9 @@
                     <div class="rp-search-wrap">
                         <svg class="ic rp-search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         <input class="rp-search" id="sbq" type="search" placeholder="Cari gerai / kelurahan" autocomplete="off">
+                        <button class="rp-search-clear" id="sbqClear" type="button" aria-label="Hapus pencarian" title="Hapus pencarian">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
                     </div>
                     <label class="rp-wil" for="wilSelect">
                         <span>Kelurahan</span>
@@ -369,6 +399,10 @@
         </button>
 
         <div id="toppills" role="toolbar" aria-label="Kontrol peta">
+            <button id="btnBackHome" type="button" aria-label="Kembali ke beranda" title="Kembali ke beranda">
+                <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+            </button>
+            <span class="tp-div" aria-hidden="true"></span>
             <button id="btnResetMap" type="button" title="Reset tampilan peta">
                 <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 <span>Reset</span>
@@ -407,6 +441,31 @@
             </div>
         </section>
 
+        <button id="mapCompass" type="button" aria-label="Arah utara · Reset tampilan peta" title="Utara · Pusatkan peta">
+            <span class="mc-n mono">U</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 16.5 14 12 11.4 7.5 14 12 2.5Z" fill="var(--accent)"/><path d="M12 11.4 16.5 14 12 21.5 7.5 14 12 11.4Z" fill="currentColor" opacity="0.28"/></svg>
+        </button>
+
+        <div id="mapActivePill" role="status" aria-live="polite">
+            <span class="mpill-dot" aria-hidden="true"></span>
+            <span class="mpill-name" id="mapPillName">Kel. —</span>
+            <span class="mpill-count mono" id="mapPillCount">0 gerai</span>
+            <button class="mpill-clear" id="mapPillClear" type="button" aria-label="Reset pilihan kelurahan" title="Reset pilihan">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+
+        <div id="mapHud" aria-label="Informasi skala dan koordinat peta">
+            <div class="hud-scale">
+                <span class="hud-scale-bar" id="hudScaleBar"></span>
+                <span class="mono" id="hudScaleLbl">1 km</span>
+            </div>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <span class="hud-coord mono" id="hudCoords">-3.3194° S, 114.5902° E</span>
+            <span class="hud-sep" aria-hidden="true"></span>
+            <span class="hud-zoom mono" id="hudZoom">Z 12.0</span>
+        </div>
+
         <div id="map"></div>
 
         <script src="js/leaflet.js"></script>
@@ -424,16 +483,239 @@
         <script>
         var DEFAULT_BOUNDS = [[-3.386, 114.520], [-3.264, 114.664]];
         var IS_MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 760px), (pointer: coarse)').matches);
-        var CANVAS_PAD = IS_MOBILE ? 0.08 : 0.15;
+        var CANVAS_PAD = IS_MOBILE ? 0.08 : 0.22;
+
+        /* Continuous GPU-composited desktop wheel & trackpad zoom (60/120fps tanpa redraw canvas di tengah gestur) */
+        L.Handler.SmoothWheelZoom = L.Handler.extend({
+            initialize: function (map) {
+                this._map = map;
+                this._zooming = false;
+                this._rafId = null;
+                this._settleTimer = null;
+                this._startingSelf = false;
+                this._inSafariGesture = false;
+                this._lastGestureScale = 1;
+                this._isPinchSpeed = false;
+                this._curZoom = 0;
+                this._targetZoom = 0;
+                this._renderedZoom = 0;
+                this._lastRefreshTs = 0;
+                this._lastFrameTime = 0;
+                this._anchorPoint = null;
+                this._anchorLatLng = null;
+
+                var self = this;
+                this._boundWheel = function (e) { self._onWheel(e); };
+                this._boundGestureStart = function (e) { self._onGestureStart(e); };
+                this._boundGestureChange = function (e) { self._onGestureChange(e); };
+                this._boundGestureEnd = function (e) { self._onGestureEnd(e); };
+                this._boundInterrupt = function () { self._onInterrupt(); };
+                this._boundVisibility = function () {
+                    if (document.hidden) self._onInterrupt();
+                };
+                this._boundStep = function (now) { self._step(now); };
+                this._boundFinish = function () { self._finish(); };
+            },
+
+            addHooks: function () {
+                var c = this._map._container;
+                c.addEventListener('wheel', this._boundWheel, { passive: false });
+                c.addEventListener('gesturestart', this._boundGestureStart, { passive: false });
+                c.addEventListener('gesturechange', this._boundGestureChange, { passive: false });
+                c.addEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                c.addEventListener('mousedown', this._boundInterrupt, { passive: true });
+                c.addEventListener('touchstart', this._boundInterrupt, { passive: true });
+                this._map.on('movestart', this._onExternalMoveStart, this);
+                document.addEventListener('visibilitychange', this._boundVisibility);
+            },
+
+            removeHooks: function () {
+                var c = this._map._container;
+                c.removeEventListener('wheel', this._boundWheel, { passive: false });
+                c.removeEventListener('gesturestart', this._boundGestureStart, { passive: false });
+                c.removeEventListener('gesturechange', this._boundGestureChange, { passive: false });
+                c.removeEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                c.removeEventListener('mousedown', this._boundInterrupt, { passive: true });
+                c.removeEventListener('touchstart', this._boundInterrupt, { passive: true });
+                this._map.off('movestart', this._onExternalMoveStart, this);
+                document.removeEventListener('visibilitychange', this._boundVisibility);
+                this._cancelTimers();
+                if (this._zooming) {
+                    this._zooming = false;
+                    this._map._smoothZooming = false;
+                }
+            },
+
+            _cancelTimers: function () {
+                if (this._rafId) {
+                    cancelAnimationFrame(this._rafId);
+                    this._rafId = null;
+                }
+                if (this._settleTimer) {
+                    clearTimeout(this._settleTimer);
+                    this._settleTimer = null;
+                }
+            },
+
+            _onWheel: function (e) {
+                var pop = e.target && e.target.closest && e.target.closest('.leaflet-popup-content');
+                if (pop && pop.scrollHeight > pop.clientHeight + 2) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (this._inSafariGesture && e.ctrlKey) return;
+
+                var raw = e.deltaMode === 1 ? e.deltaY * 24 : (e.deltaMode === 2 ? e.deltaY * 180 : e.deltaY);
+                if (!raw) return;
+
+                var deltaZ = e.ctrlKey ? (-raw / 95) : (-raw / 220);
+                var maxStep = e.ctrlKey ? 0.55 : 0.65;
+                deltaZ = Math.max(-maxStep, Math.min(maxStep, deltaZ));
+
+                this._applyZoomDelta(deltaZ, e, !!e.ctrlKey);
+            },
+
+            _onGestureStart: function (e) {
+                e.preventDefault();
+                this._inSafariGesture = true;
+                this._lastGestureScale = e.scale || 1;
+            },
+
+            _onGestureChange: function (e) {
+                e.preventDefault();
+                var sc = e.scale || 1;
+                var ratio = sc / (this._lastGestureScale || 1);
+                this._lastGestureScale = sc;
+                if (ratio > 0 && isFinite(ratio)) {
+                    this._applyZoomDelta(Math.log2(ratio), e, true);
+                }
+            },
+
+            _onGestureEnd: function (e) {
+                e.preventDefault();
+                this._inSafariGesture = false;
+                this._lastGestureScale = 1;
+            },
+
+            _applyZoomDelta: function (deltaZ, e, isPinch) {
+                var map = this._map;
+                if (map._animatingZoom && map._onZoomTransitionEnd) {
+                    map._onZoomTransitionEnd();
+                }
+                map._stop();
+
+                var pt = (e && typeof e.clientX === 'number' && (e.clientX || e.clientY))
+                    ? map.mouseEventToContainerPoint(e)
+                    : map.getSize().divideBy(2);
+
+                var baseTarget = this._zooming ? this._targetZoom : map.getZoom();
+                var nextTarget = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), baseTarget + deltaZ));
+                if (!this._zooming && Math.abs(nextTarget - map.getZoom()) < 0.001) return;
+
+                if (!this._zooming) {
+                    this._zooming = true;
+                    map._smoothZooming = true;
+                    this._curZoom = map.getZoom();
+                    this._renderedZoom = this._curZoom;
+                    this._lastRefreshTs = performance.now();
+                    this._anchorPoint = pt;
+                    this._anchorLatLng = map.containerPointToLatLng(pt);
+                    this._startingSelf = true;
+                    map._moveStart(true, false);
+                    this._startingSelf = false;
+                } else if (!this._anchorPoint || pt.distanceTo(this._anchorPoint) > 2) {
+                    this._anchorPoint = pt;
+                    this._anchorLatLng = map.containerPointToLatLng(pt);
+                }
+
+                this._targetZoom = nextTarget;
+                this._isPinchSpeed = !!isPinch;
+
+                if (this._settleTimer) {
+                    clearTimeout(this._settleTimer);
+                    this._settleTimer = null;
+                }
+                if (!this._rafId) {
+                    this._lastFrameTime = performance.now();
+                    this._rafId = requestAnimationFrame(this._boundStep);
+                }
+            },
+
+            _step: function (now) {
+                this._rafId = null;
+                if (!this._zooming) return;
+
+                var dt = Math.min(0.05, Math.max(0.001, (now - this._lastFrameTime) / 1000));
+                this._lastFrameTime = now;
+
+                var diff = this._targetZoom - this._curZoom;
+                var done = Math.abs(diff) < 0.002;
+                if (done) {
+                    this._curZoom = this._targetZoom;
+                } else {
+                    var rate = this._isPinchSpeed ? 26 : 18;
+                    this._curZoom += diff * (1 - Math.exp(-dt * rate));
+                }
+
+                var map = this._map;
+                var half = map.getSize().divideBy(2);
+                var offset = this._anchorPoint.subtract(half);
+                var newCenterPx = map.project(this._anchorLatLng, this._curZoom).subtract(offset);
+                var nextCenter = map.unproject(newCenterPx, this._curZoom);
+                if (map.options.maxBounds) {
+                    nextCenter = map._limitCenter(nextCenter, this._curZoom, map.options.maxBounds);
+                }
+                map._move(nextCenter, this._curZoom, { pinch: true, round: false });
+
+                if (!done && (now - this._lastRefreshTs > 140) &&
+                    (this._curZoom - this._renderedZoom >= 1.5 || this._renderedZoom - this._curZoom >= 0.52)) {
+                    this._lastRefreshTs = now;
+                    this._renderedZoom = this._curZoom;
+                    map._moveEnd(true);
+                    this._startingSelf = true;
+                    map._moveStart(true, false);
+                    this._startingSelf = false;
+                }
+
+                if (done) {
+                    this._settleTimer = setTimeout(this._boundFinish, 90);
+                } else {
+                    this._rafId = requestAnimationFrame(this._boundStep);
+                }
+            },
+
+            _finish: function () {
+                this._cancelTimers();
+                if (!this._zooming) return;
+                this._zooming = false;
+                this._map._smoothZooming = false;
+                this._map._moveEnd(true);
+            },
+
+            _onInterrupt: function () {
+                if (this._zooming) this._finish();
+            },
+
+            _onExternalMoveStart: function () {
+                if (this._zooming && !this._startingSelf) {
+                    this._cancelTimers();
+                    this._zooming = false;
+                    this._map._smoothZooming = false;
+                }
+            }
+        });
+        L.Map.addInitHook('addHandler', 'smoothWheelZoom', L.Handler.SmoothWheelZoom);
+
         var map = L.map('map', {
             zoomControl: false,
             preferCanvas: true,
             maxZoom: 20,
             minZoom: 10,
-            zoomSnap: IS_MOBILE ? 0 : 0.5,
-            zoomDelta: IS_MOBILE ? 1 : 0.5,
-            wheelDebounceTime: 40,
-            wheelPxPerZoomLevel: 100,
+            zoomSnap: 0,
+            zoomDelta: IS_MOBILE ? 1 : 0.75,
+            scrollWheelZoom: false,
+            smoothWheelZoom: true,
             fadeAnimation: false,
             zoomAnimationThreshold: 4,
             maxBounds: [[-3.68, 114.24], [-3.06, 114.94]],
@@ -583,6 +865,11 @@
         map.createPane('pane_Kelurahan_Banjarmasin');
         map.getPane('pane_Kelurahan_Banjarmasin').style.zIndex = 400;
         var renderer_kel = L.canvas({ pane: 'pane_Kelurahan_Banjarmasin', padding: CANVAS_PAD });
+        var _origKelMouseMove = renderer_kel._onMouseMove;
+        renderer_kel._onMouseMove = function (e) {
+            if (this._map && this._map._smoothZooming) return;
+            return _origKelMouseMove.call(this, e);
+        };
 
         function style_basemap_surface_0() {
             var light = isLightTheme();
@@ -699,10 +986,12 @@
             var kec = p.kecamata ? String(p.kecamata) : '';
             if (!IS_MOBILE) {
                 layer.on('mouseover', function () {
+                    if (map._smoothZooming) return;
                     hoveredKel = layer;
                     applyKelHover(layer);
                 });
                 layer.on('mouseout', function () {
+                    if (map._smoothZooming) return;
                     if (hoveredKel === layer) hoveredKel = null;
                     if (layer !== selectedKel) layer.setStyle(style_Kelurahan_Banjarmasin_0(feature));
                 });
@@ -1000,7 +1289,7 @@
                 ctx.restore();
             },
             findMarkerAt: function (layerPoint) {
-                if (!this._map || this._map._animatingZoom || !layerPoint) return null;
+                if (!this._map || this._map._animatingZoom || this._map._smoothZooming || !layerPoint) return null;
                 for (var o = this._drawLast; o; o = o.prev) {
                     var l = o.layer;
                     if (l.options.interactive && l._containsPoint(layerPoint)) return l;
@@ -1074,6 +1363,7 @@
         if (!IS_MOBILE) {
             var _lastHoverCheck = 0;
             map.on('mousemove', function (e) {
+                if (map._smoothZooming || map._animatingZoom) return;
                 var now = Date.now();
                 if (now - _lastHoverCheck < 32) return;
                 _lastHoverCheck = now;

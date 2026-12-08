@@ -476,25 +476,10 @@
             INDOMARET: light ? '#0077b6' : '#38bdf8',
             MINIMARKET: light ? '#2a9d8f' : '#2dd4bf'
         };
-        var gPulse = document.createElementNS(ns, 'g');
-        gPulse.setAttribute('pointer-events', 'none');
-        var pulseStride = Math.max(1, Math.floor(index.length / 6));
 
-        index.forEach(function (it, idx) {
+        index.forEach(function (it) {
             var ll = it.marker.getLatLng();
             var pt = proj(ll.lng, ll.lat);
-            if (idx % pulseStride === 0 && gPulse.childNodes.length < 6) {
-                var pRing = document.createElementNS(ns, 'circle');
-                pRing.setAttribute('cx', pt[0].toFixed(1));
-                pRing.setAttribute('cy', pt[1].toFixed(1));
-                pRing.setAttribute('r', '7');
-                pRing.setAttribute('fill', 'none');
-                pRing.setAttribute('stroke', catColor[it.jenis]);
-                pRing.setAttribute('stroke-width', '1.4');
-                pRing.setAttribute('class', 'mp-pulse');
-                pRing.style.animationDelay = (gPulse.childNodes.length * 0.45) + 's';
-                gPulse.appendChild(pRing);
-            }
             var dot = document.createElementNS(ns, 'circle');
             dot.setAttribute('cx', pt[0].toFixed(1));
             dot.setAttribute('cy', pt[1].toFixed(1));
@@ -504,8 +489,70 @@
             dot.setAttribute('stroke-width', '0.9');
             gDots.appendChild(dot);
         });
-        heroSvg.appendChild(gPulse);
         heroSvg.appendChild(gDots);
+    }
+
+    function renderLandingInsights() {
+        var kecWrap = $('landKecBars');
+        var kelWrap = $('landTopKel');
+        if (kecWrap) {
+            var kecMap = {};
+            index.forEach(function (it) {
+                var kc = it.kecamatan || 'Lainnya';
+                if (!kecMap[kc]) kecMap[kc] = { name: kc, warung: 0, modern: 0, total: 0 };
+                if (it.jenis === 'WARUNG') kecMap[kc].warung++;
+                else kecMap[kc].modern++;
+                kecMap[kc].total++;
+            });
+            var kecList = Object.keys(kecMap).map(function (k) { return kecMap[k]; }).sort(function (a, b) {
+                return b.total - a.total;
+            });
+            var maxTotal = kecList.length ? kecList[0].total : 1;
+            kecWrap.innerHTML = '';
+            kecList.forEach(function (row) {
+                var el = document.createElement('div');
+                el.className = 'ins-row';
+                el.setAttribute('role', 'button');
+                el.setAttribute('tabindex', '0');
+                var wPct = ((row.warung / maxTotal) * 100).toFixed(1);
+                var mPct = ((row.modern / maxTotal) * 100).toFixed(1);
+                el.innerHTML = '<div class="ins-row-top"><span class="ins-row-name">Kec. ' + row.name + '</span><span class="ins-row-val mono">' + row.warung + ' / ' + row.modern + ' (' + row.total + ')</span></div>' +
+                    '<div class="ins-bar" aria-hidden="true"><span class="ins-bar-seg" style="width:' + wPct + '%;background-color:var(--cat-warung)"></span><span class="ins-bar-seg" style="width:' + mPct + '%;background-color:var(--cat-indo)"></span></div>';
+                el.onclick = enterInteractiveMap;
+                el.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); enterInteractiveMap(); } };
+                kecWrap.appendChild(el);
+            });
+        }
+        if (kelWrap) {
+            var kelMap = {};
+            index.forEach(function (it) {
+                if (!it.kelurahan) return;
+                if (!kelMap[it.kelurahan]) kelMap[it.kelurahan] = { kel: it.kelurahan, kec: it.kecamatan || '', total: 0 };
+                kelMap[it.kelurahan].total++;
+            });
+            var topKel = Object.keys(kelMap).map(function (k) { return kelMap[k]; }).sort(function (a, b) {
+                return b.total - a.total;
+            }).slice(0, 5);
+            kelWrap.innerHTML = '';
+            topKel.forEach(function (item, idx) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ins-kel-btn';
+                var num = '0' + (idx + 1);
+                btn.innerHTML = '<span class="ins-rank-num mono">' + num + '</span>' +
+                    '<span class="ins-kel-info"><span class="ins-kel-name">' + item.kel + '</span><span class="ins-kel-kec">Kec. ' + item.kec + '</span></span>' +
+                    '<span class="ins-kel-count mono">' + item.total + ' gerai</span>' +
+                    '<span class="ins-kel-go" aria-hidden="true">›</span>';
+                btn.onclick = function () {
+                    enterInteractiveMap();
+                    var l = kelLayers[item.kel];
+                    if (l && typeof window._onSelectKel === 'function') {
+                        setTimeout(function () { window._onSelectKel(l.feature, l); }, 280);
+                    }
+                };
+                kelWrap.appendChild(btn);
+            });
+        }
     }
 
     function paintTheme() {
@@ -601,12 +648,29 @@
                     map.flyToBounds(DEFAULT_BOUNDS, opts);
                 }, 60);
             }
+            updateMapHud();
         }, 200);
         setTimeout(function () {
             document.body.classList.add('map-ready');
             landing.classList.add('hidden');
             if (enterVeil) enterVeil.classList.remove('run');
         }, 1100);
+    }
+
+    var btnBackHome = $('btnBackHome');
+    if (btnBackHome) {
+        btnBackHome.onclick = function () {
+            enteredMap = false;
+            document.body.classList.remove('in-map', 'map-ready');
+            landing.classList.remove('hidden', 'gone');
+            landing.scrollTop = 0;
+            renderHeroPreview();
+        };
+    }
+
+    var mapCompass = $('mapCompass');
+    if (mapCompass) {
+        mapCompass.onclick = function () { fitDefaultView(true); };
     }
 
     landing.querySelectorAll('.enter').forEach(function (btn) {
@@ -780,6 +844,52 @@
     var filterWil = '', filterJenis = '', filterQuery = '';
     var kpList = $('kpList'), kpCount = $('kpCount');
     var rpMixBar = $('rpMixBar'), rpMixWarung = $('rpMixWarung'), rpMixModern = $('rpMixModern');
+    var mapActivePill = $('mapActivePill'), mapPillName = $('mapPillName'), mapPillCount = $('mapPillCount');
+    var mapPillClear = $('mapPillClear');
+    if (mapPillClear) {
+        mapPillClear.onclick = function () { resetSelection(true); };
+    }
+
+    var hudScaleBar = $('hudScaleBar'), hudScaleLbl = $('hudScaleLbl');
+    var hudCoords = $('hudCoords'), hudZoom = $('hudZoom');
+    var HUD_STEPS = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+    function updateMapHud(latlng) {
+        if (window.innerWidth <= 760) return;
+        var c = latlng || map.getCenter();
+        if (hudCoords && c) {
+            var latStr = Math.abs(c.lat).toFixed(4) + '° ' + (c.lat < 0 ? 'S' : 'N');
+            var lngStr = Math.abs(c.lng).toFixed(4) + '° ' + (c.lng >= 0 ? 'E' : 'W');
+            hudCoords.textContent = (c.lat < 0 ? '-' : '') + latStr + ', ' + lngStr;
+        }
+        if (hudZoom) hudZoom.textContent = 'Z ' + map.getZoom().toFixed(1);
+        if (hudScaleBar && hudScaleLbl) {
+            var size = map.getSize();
+            var y = Math.round(size.y / 2);
+            var p1 = map.containerPointToLatLng([Math.round(size.x / 2), y]);
+            var p2 = map.containerPointToLatLng([Math.round(size.x / 2) + 80, y]);
+            var dist = map.distance(p1, p2);
+            if (dist > 0 && isFinite(dist)) {
+                var nice = HUD_STEPS[0];
+                for (var i = 0; i < HUD_STEPS.length; i++) {
+                    if (HUD_STEPS[i] <= dist * 1.1) nice = HUD_STEPS[i];
+                }
+                var px = Math.max(28, Math.min(84, Math.round(80 * (nice / dist))));
+                hudScaleBar.style.width = px + 'px';
+                hudScaleLbl.textContent = nice >= 1000 ? ((nice / 1000) + ' km') : (nice + ' m');
+            }
+        }
+    }
+    map.on('moveend zoomend', function () { updateMapHud(); });
+    if (window.innerWidth > 760) {
+        var _hudHoverTs = 0;
+        map.on('mousemove', function (e) {
+            if (map._smoothZooming || map._animatingZoom) return;
+            var now = Date.now();
+            if (now - _hudHoverTs < 60) return;
+            _hudHoverTs = now;
+            if (e && e.latlng) updateMapHud(e.latlng);
+        });
+    }
     window._focusGeraiMarker = function (marker) {
         if (!marker) return;
         var ll = marker.getLatLng();
@@ -848,6 +958,15 @@
                 ? (shown.length + ' gerai tersaring · ' + totalMatched + ' total')
                 : (totalMatched + ' gerai · ' + counts.warung + ' warung, ' + modCount + ' ritel');
         }
+        if (mapActivePill) {
+            if (filterWil) {
+                if (mapPillName) mapPillName.textContent = 'Kel. ' + filterWil;
+                if (mapPillCount) mapPillCount.textContent = shown.length + ' gerai';
+                mapActivePill.classList.add('show');
+            } else {
+                mapActivePill.classList.remove('show');
+            }
+        }
         kpList.innerHTML = '';
         if (!shown.length) {
             kpList.innerHTML = '<div class="kp-empty">Tidak ada gerai yang sesuai</div>';
@@ -876,10 +995,16 @@
             sub.className = 'kp-sub';
             sub.textContent = it.label + (it.kelurahan ? ' · Kel. ' + it.kelurahan : (it.kecamatan ? ' · Kec. ' + it.kecamatan : ''));
 
+            var goEl = document.createElement('span');
+            goEl.className = 'kp-go';
+            goEl.setAttribute('aria-hidden', 'true');
+            goEl.textContent = '›';
+
             body.appendChild(nameEl);
             body.appendChild(sub);
             row.appendChild(dot);
             row.appendChild(body);
+            row.appendChild(goEl);
             frag.appendChild(row);
         });
         kpList.appendChild(frag);
@@ -1006,9 +1131,11 @@
         var l = kelLayers[nama];
         if (l) window._onSelectKel(l.feature, l);
     };
+    var sbqEl = $('sbq');
+    var sbqClear = $('sbqClear');
     $('btnResetMap').onclick = function () {
-        var sbq = $('sbq');
-        if (sbq) sbq.value = '';
+        if (sbqEl) sbqEl.value = '';
+        if (sbqClear) sbqClear.classList.remove('show');
         filterQuery = '';
         filterJenis = '';
         $('jenisChips').querySelectorAll('.rp-chip').forEach(function (b) {
@@ -1036,14 +1163,26 @@
     });
 
     var _sbqTimer = 0;
-    $('sbq').addEventListener('input', function () {
-        var val = this.value;
-        clearTimeout(_sbqTimer);
-        _sbqTimer = setTimeout(function () {
-            filterQuery = val;
+    if (sbqEl) {
+        sbqEl.addEventListener('input', function () {
+            var val = this.value;
+            if (sbqClear) sbqClear.classList.toggle('show', !!val);
+            clearTimeout(_sbqTimer);
+            _sbqTimer = setTimeout(function () {
+                filterQuery = val;
+                renderGeraiList();
+            }, 120);
+        });
+    }
+    if (sbqClear) {
+        sbqClear.onclick = function () {
+            if (sbqEl) sbqEl.value = '';
+            sbqClear.classList.remove('show');
+            filterQuery = '';
             renderGeraiList();
-        }, 120);
-    });
+            if (sbqEl) sbqEl.focus();
+        };
+    }
 
     /* Layer checkboxes di tab Layer */
     function findCategoryByLayer(layerName) {
@@ -1077,6 +1216,8 @@
     });
 
     paintTheme();
+    renderLandingInsights();
     renderGeraiList();
     syncJenisLayers();
+    updateMapHud();
 })();

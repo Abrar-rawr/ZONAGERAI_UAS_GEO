@@ -19,7 +19,7 @@
 		}
 		var args = hash.split("/");
 		if (args.length == 3) {
-			var zoom = parseInt(args[0], 10),
+			var zoom = parseFloat(args[0]),
 			lat = parseFloat(args[1]),
 			lon = parseFloat(args[2]);
 			if (isNaN(zoom) || isNaN(lat) || isNaN(lon)) {
@@ -37,8 +37,9 @@
 
 	L.Hash.formatHash = function(map) {
 		var center = map.getCenter(),
-		    zoom = map.getZoom(),
-		    precision = Math.max(0, Math.ceil(Math.log(zoom) / Math.LN2));
+		    rawZoom = map.getZoom(),
+		    zoom = Number(rawZoom.toFixed(2)),
+		    precision = Math.max(0, Math.ceil(Math.log(Math.max(1, zoom)) / Math.LN2));
 
 		return "#" + [zoom,
 			center.lat.toFixed(precision),
