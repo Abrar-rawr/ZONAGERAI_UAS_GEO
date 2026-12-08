@@ -1,7 +1,10 @@
 /* ZonaGerai Interactive UI, Live GeoJSON Preview, Animations & Optimized Map Controller */
 (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var refresh = function () { setTimeout(function () { map.invalidateSize(); }, 280); };
+    var refresh = function () {
+        if (window.innerWidth <= 760) return;
+        setTimeout(function () { map.invalidateSize(); }, 280);
+    };
 
     var root = document.documentElement;
     var themeBtn = $('themeToggle');
@@ -605,6 +608,12 @@
         document.body.classList.remove('panel-closed');
         refresh();
     };
+    var mobileScrim = $('mobileScrim');
+    if (mobileScrim) {
+        mobileScrim.onclick = function () {
+            document.body.classList.add('panel-closed');
+        };
+    }
 
     /* Filter state & sidebar list rendering */
     var filterWil = '', filterJenis = '', filterQuery = '';
@@ -617,6 +626,9 @@
             if (!row) return;
             var it = lastShownItems[Number(row.dataset.idx)];
             if (!it) return;
+            if (window.innerWidth <= 760) {
+                document.body.classList.add('panel-closed');
+            }
             map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
             setTimeout(function () { it.marker.openPopup(); }, 300);
         };
@@ -796,7 +808,15 @@
     };
     rpResetWil.onclick = function () { resetSelection(true); };
     $('btnResetMap').onclick = function () { resetSelection(true); };
-    map.on('click', function () { if (selectedKec) resetSelection(false); });
+    map.on('click', function (e) {
+        var hitMarker = window._findGeraiMarkerAt ? window._findGeraiMarkerAt(e.layerPoint) : null;
+        if (hitMarker) {
+            hitMarker.openPopup();
+            map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
+            return;
+        }
+        if (selectedKec) resetSelection(false);
+    });
 
     $('jenisChips').querySelectorAll('.rp-chip').forEach(function (ch) {
         ch.onclick = function () { setFilterJenis(ch.dataset.jenis); };

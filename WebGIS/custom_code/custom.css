@@ -1082,24 +1082,14 @@ body.in-map.map-ready #map {
     transform: translate(5px, 7px);
 }
 
-/* Scaling marker logo asli Peta Tematik ringan via CSS variable tanpa loop setIcon */
-.zg-marker-icon {
-    width: var(--mk-sz, 20px) !important;
-    height: var(--mk-sz, 20px) !important;
-    margin-left: var(--mk-half, -10px) !important;
-    margin-top: var(--mk-half, -10px) !important;
-    object-fit: contain;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(0, 0, 0, 0.22);
+/* Cursor hover untuk canvas marker gerai */
+#map.zg-marker-hover,
+#map.zg-marker-hover .leaflet-interactive {
+    cursor: pointer !important;
 }
-.zg-marker-icon.zg-marker-wide {
-    width: var(--mk-w, 28px) !important;
-    height: var(--mk-h, 16px) !important;
-    margin-left: var(--mk-whalf, -14px) !important;
-    margin-top: var(--mk-hhalf, -8px) !important;
-    padding: 1px;
-    border-radius: 3px;
+
+#mobileScrim {
+    display: none;
 }
 
 /* Override qgis2web.css light-forced Leaflet controls */
@@ -1181,14 +1171,7 @@ body.in-map .leaflet-top.leaflet-left {
     text-decoration: underline;
 }
 
-/* Marker & kecamatan hover/focus states */
-.leaflet-marker-icon {
-    transition: opacity 200ms var(--ease);
-}
-.leaflet-marker-icon.pos-dimmed {
-    opacity: 0.16 !important;
-    pointer-events: none !important;
-}
+/* Spotlight & kecamatan animation states */
 @keyframes maskFadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -2090,11 +2073,36 @@ body:not(.in-map) #legendbox {
     }
 }
 
+@media (max-height: 780px) {
+    .rview[data-view="jelajah"] {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    .rview[data-view="jelajah"] .rp-pad {
+        flex: none;
+    }
+    .rview[data-view="jelajah"] .rp-scroll {
+        flex: none;
+        overflow: visible;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .rview[data-view="jelajah"] .rp-sec-row {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        background-color: var(--bg-deep);
+        margin: -16px -16px 10px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid var(--line);
+    }
+}
+
 @media (max-width: 760px) {
     :root,
     :root[data-theme="light"],
     :root[data-theme="dark"] {
-        --sidebar-w: 288px;
+        --sidebar-w: min(86vw, 340px);
     }
     .land-orb {
         filter: blur(45px);
@@ -2112,22 +2120,166 @@ body:not(.in-map) #legendbox {
     body.panel-closed #map {
         left: 0;
     }
-    #legendbox {
-        width: 224px;
-        bottom: 36px;
-        right: 12px;
+    #mobileScrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1001;
+        background-color: rgba(0, 0, 0, 0.52);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms var(--ease);
     }
-    #toppills {
-        top: 12px;
-        right: 12px;
+    body.in-map:not(.panel-closed) #mobileScrim {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    body.in-map:not(.panel-closed) #toppills,
+    body.in-map:not(.panel-closed) #legendbox {
+        opacity: 0;
+        pointer-events: none;
+    }
+    #rpanel {
+        width: min(86vw, 340px);
+        height: 100dvh;
+        z-index: 1002;
+        border-radius: 0 18px 18px 0;
+        box-shadow: 16px 0 40px rgba(0, 0, 0, 0.42);
+        padding-top: env(safe-area-inset-top, 0px);
+        overscroll-behavior: contain;
+    }
+    .dock-top {
+        padding: 12px 14px;
+    }
+    .dock-min {
+        width: 40px;
+        height: 40px;
+        touch-action: manipulation;
+    }
+    .segbar {
+        margin-top: 10px;
+    }
+    .segtab {
+        height: 38px;
+        touch-action: manipulation;
+    }
+    .rp-wilbar {
+        padding: 10px 14px;
+    }
+    .rp-reset {
+        height: 30px;
+        padding: 0 10px;
+        touch-action: manipulation;
+    }
+    .rp-pad {
+        padding: 12px 14px;
+        gap: 10px;
+    }
+    .rp-search {
+        height: 42px;
+        font-size: 16px;
+    }
+    .rp-wil select {
+        height: 42px;
+        font-size: 15px;
+    }
+    .rp-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 8px;
+        padding-bottom: 2px;
+    }
+    .rp-chips::-webkit-scrollbar {
+        display: none;
+    }
+    .rp-chip {
+        flex: none;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 99px;
+        font-size: 12.5px;
+        touch-action: manipulation;
+    }
+    .rp-stats {
+        gap: 8px;
+    }
+    .rp-stat-box {
+        padding: 8px 10px;
+        min-height: 54px;
+        touch-action: manipulation;
+    }
+    .rp-stat-box b {
+        font-size: 18px;
+        line-height: 22px;
+    }
+    .rp-scroll {
+        padding: 14px;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    .rview[data-view="jelajah"] .rp-sec-row {
+        margin: -14px -14px 10px;
+        padding: 12px 14px 10px;
+    }
+    #kpList {
+        gap: 6px;
+    }
+    .kp-item {
+        padding: 10px 12px;
+        min-height: 52px;
+        border-radius: 10px;
+        border-color: var(--line);
+        background-color: var(--bg-surface);
+        touch-action: manipulation;
+    }
+    .ly-row {
+        min-height: 44px;
+        touch-action: manipulation;
     }
     .leaflet-top.leaflet-left {
-        top: 12px;
+        top: calc(12px + env(safe-area-inset-top, 0px));
         left: 12px;
     }
+    .leaflet-control-zoom-in,
+    .leaflet-control-zoom-out {
+        width: 40px !important;
+        height: 40px !important;
+        line-height: 38px !important;
+        touch-action: manipulation;
+    }
     #openDock {
-        top: 12px;
-        left: 56px;
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        left: 60px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 10px;
+        touch-action: manipulation;
+    }
+    #toppills {
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        right: 12px;
+    }
+    #toppills button {
+        height: 36px;
+        touch-action: manipulation;
+    }
+    #legendbox {
+        width: min(236px, calc(100vw - 24px));
+        bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+        right: 12px;
+    }
+    .leaflet-bottom.leaflet-right {
+        bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .leaflet-popup-content {
+        width: min(272px, calc(100vw - 40px)) !important;
+    }
+    .zg-gmaps-btn {
+        height: 42px;
+        touch-action: manipulation;
     }
 }
 
