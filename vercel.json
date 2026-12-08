@@ -1,8 +1,5 @@
 {
-  "version": 2,
-  "public": true,
-  "rewrites": [
-    { "source": "/", "destination": "/WebGIS/index.html" },
-    { "source": "/(.*)", "destination": "/WebGIS/$1" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false
 }
