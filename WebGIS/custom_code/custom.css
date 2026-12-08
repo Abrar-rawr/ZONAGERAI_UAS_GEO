@@ -384,26 +384,6 @@ html.theme-fading, html.theme-fading * {
     color: var(--accent);
 }
 
-.land-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.land-links a {
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    padding: 7px 14px;
-    border-radius: 99px;
-    color: var(--text-secondary) !important;
-    text-decoration: none;
-    transition: color 160ms var(--ease), background-color 160ms var(--ease);
-}
-.land-links a:hover {
-    color: var(--text-primary) !important;
-    background-color: var(--bg-raised);
-}
-
 .land-actions {
     display: flex;
     align-items: center;
@@ -2119,9 +2099,6 @@ body:not(.in-map) #legendbox {
     :root[data-theme="light"],
     :root[data-theme="dark"] {
         --sidebar-w: 288px;
-    }
-    .land-links {
-        display: none;
     }
     .mp-legend {
         grid-template-columns: repeat(2, minmax(0, 1fr));

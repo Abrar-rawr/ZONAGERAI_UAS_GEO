@@ -51,10 +51,6 @@
                         </span>
                         <span class="brand-name">Zona<span>Gerai</span></span>
                     </a>
-                    <nav class="land-links" aria-label="Navigasi utama">
-                        <a href="#ringkasan">Cakupan Data</a>
-                        <a href="#metode">Fitur &amp; Metode</a>
-                    </nav>
                     <div class="land-actions">
                         <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
                             <svg class="ic ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -875,7 +871,7 @@
             var p = (feature && feature.properties) || {};
             var ll = layer.getLatLng();
             var lat = ll.lat.toFixed(6), lng = ll.lng.toFixed(6);
-            var gmapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+            var gmapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
             var nama = p.NAMA ? escHtml(p.NAMA) : cfg.label;
             var kec = p.KECAMATAN ? escHtml(p.KECAMATAN) : 'Kota Banjarmasin';
             var html = '<div class="zg-pop">';
@@ -888,7 +884,7 @@
             html += '<div class="zg-pop-row">' + POP_ICONS.radius + '<span>Zona layanan <strong class="mono">' + cfg.radius + '</strong></span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
             html += '</div>';
-            html += '<div class="zg-pop-actions"><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
+            html += '<div class="zg-pop-actions"><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
             html += '</div></div>';
             return html;
         }
