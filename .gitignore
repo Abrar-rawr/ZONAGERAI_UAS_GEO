@@ -1,0 +1,26 @@
+# Sistem operasi
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment & credentials
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+scripts/output/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# File sementara QGIS
+*.qgz~
+*.qgs~

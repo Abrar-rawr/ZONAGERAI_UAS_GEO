@@ -1,0 +1,7 @@
+# Dependensi Python untuk script pengolahan & validasi data (scripts/clean_and_convert_dataset.py)
+# Script utama menggunakan Python Standard Library (Python >= 3.9) sehingga dapat berjalan tanpa instalasi paket tambahan.
+#
+# Dependensi opsional apabila ingin melakukan analisis geospasial lanjutan di Python:
+# geopandas>=0.14.0
+# shapely>=2.0.0
+# pandas>=2.1.0
