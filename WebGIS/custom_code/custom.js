@@ -7,14 +7,18 @@
     var themeBtn = $('themeToggle');
     var mapThemeBtn = $('btnThemeMap');
 
+    var _resizeTimer = 0;
     window.addEventListener('resize', function () {
         if (!document.body.classList.contains('in-map')) return;
-        var opts = getDefaultFitOpts();
-        var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
-            opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
-            opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
-        ));
-        map.setMinZoom(Math.max(11, z - 0.5));
+        clearTimeout(_resizeTimer);
+        _resizeTimer = setTimeout(function () {
+            var opts = getDefaultFitOpts();
+            var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
+                opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
+                opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
+            ));
+            map.setMinZoom(Math.max(11, z - 0.5));
+        }, 150);
     });
 
     function updateBufferStyles() {
@@ -58,7 +62,7 @@
                 fillColor: light ? '#ede7dc' : '#12110f',
                 fillOpacity: light ? 0.72 : 0.74,
                 fillRule: 'evenodd',
-                smoothFactor: 1.8
+                smoothFactor: 2.2
             }
         }).addTo(map);
         kecBorderLayer = L.geoJSON(selectedKec.feature, {
@@ -68,11 +72,11 @@
             style: {
                 fill: false,
                 color: light ? '#b45309' : '#e08a2e',
-                weight: 2.2,
+                weight: 2.6,
                 opacity: 0.96,
                 lineJoin: 'round',
                 lineCap: 'round',
-                smoothFactor: 1.8
+                smoothFactor: 2.2
             }
         }).addTo(map);
     }
@@ -540,6 +544,7 @@
         }, 200);
         setTimeout(function () {
             document.body.classList.add('map-ready');
+            landing.classList.add('hidden');
             if (enterVeil) enterVeil.classList.remove('run');
         }, 1100);
     }
@@ -605,6 +610,17 @@
     var filterWil = '', filterJenis = '', filterQuery = '';
     var kpList = $('kpList'), kpCount = $('kpCount'), rpWilTitle = $('rpWilTitle'), rpResetWil = $('rpResetWil');
     var rpMixBar = $('rpMixBar'), rpMixWarung = $('rpMixWarung'), rpMixModern = $('rpMixModern');
+    var lastShownItems = [];
+    if (kpList) {
+        kpList.onclick = function (e) {
+            var row = e.target.closest('.kp-item');
+            if (!row) return;
+            var it = lastShownItems[Number(row.dataset.idx)];
+            if (!it) return;
+            map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
+            setTimeout(function () { it.marker.openPopup(); }, 300);
+        };
+    }
 
     function renderGeraiList() {
         var base = getGeraiForWil(filterWil);
@@ -635,6 +651,7 @@
         if (rpMixModern) rpMixModern.textContent = 'Ritel modern ' + pctModern + '% (' + modCount + ')';
 
         var shown = filterJenis ? matched.filter(function (i) { return i.jenis === filterJenis; }) : matched;
+        lastShownItems = shown;
         if (kpCount) kpCount.textContent = shown.length;
         kpList.innerHTML = '';
         if (!shown.length) {
@@ -646,6 +663,7 @@
             var row = document.createElement('button');
             row.type = 'button';
             row.className = 'kp-item';
+            row.dataset.idx = idx;
             if (idx < 12) row.style.animationDelay = (idx * 18) + 'ms';
 
             var dot = document.createElement('span');
@@ -667,10 +685,6 @@
             body.appendChild(sub);
             row.appendChild(dot);
             row.appendChild(body);
-            row.onclick = function () {
-                map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
-                setTimeout(function () { it.marker.openPopup(); }, 300);
-            };
             frag.appendChild(row);
         });
         kpList.appendChild(frag);
@@ -742,9 +756,6 @@
             if (el) el.classList.toggle('pos-dimmed', !isIn);
         });
     }
-    map.on('zoomend', function () {
-        if (filterWil) syncGeraiHighlight();
-    });
 
     function resetSelection(flyBack) {
         filterWil = '';
@@ -797,9 +808,14 @@
         };
     });
 
+    var _sbqTimer = 0;
     $('sbq').addEventListener('input', function () {
-        filterQuery = this.value;
-        renderGeraiList();
+        var val = this.value;
+        clearTimeout(_sbqTimer);
+        _sbqTimer = setTimeout(function () {
+            filterQuery = val;
+            renderGeraiList();
+        }, 120);
     });
 
     /* Layer checkboxes di tab Layer */

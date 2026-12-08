@@ -8,7 +8,6 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <link rel="stylesheet" href="css/leaflet.css">
         <link rel="stylesheet" href="css/qgis2web.css">
-        <link rel="stylesheet" href="css/leaflet.photon.css">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -392,16 +391,8 @@
 
         <div id="map"></div>
 
-        <script src="js/qgis2web_expressions.js"></script>
         <script src="js/leaflet.js"></script>
-        <script src="js/leaflet.rotatedMarker.js"></script>
-        <script src="js/leaflet.pattern.js"></script>
         <script src="js/leaflet-hash.js"></script>
-        <script src="js/Autolinker.min.js"></script>
-        <script src="js/rbush.min.js"></script>
-        <script src="js/labelgun.min.js"></script>
-        <script src="js/labels.js"></script>
-        <script src="js/leaflet.photon.js"></script>
         <script src="data/Kelurahan_Banjarmasin_Selatan_0.js"></script>
         <script src="data/Kelurahan_Banjarmasin_Timur_1.js"></script>
         <script src="data/Kelurahan_Banjarmasin_Tengah_2.js"></script>
@@ -418,14 +409,18 @@
         <script src="data/Titik_Alfamart_13.js"></script>
         <script>
         var DEFAULT_BOUNDS = [[-3.386, 114.520], [-3.264, 114.664]];
+        var IS_MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 760px), (pointer: coarse)').matches);
+        var CANVAS_PAD = IS_MOBILE ? 0.08 : 0.15;
         var map = L.map('map', {
             zoomControl: false,
             preferCanvas: true,
-            maxZoom: 28,
+            maxZoom: 20,
             minZoom: 11,
-            zoomSnap: 0.25,
-            zoomDelta: 0.5,
-            wheelPxPerZoomLevel: 90,
+            zoomSnap: IS_MOBILE ? 1 : 0.5,
+            zoomDelta: IS_MOBILE ? 1 : 0.5,
+            wheelDebounceTime: 80,
+            wheelPxPerZoomLevel: 120,
+            fadeAnimation: false,
             zoomAnimationThreshold: 4,
             maxBounds: [[-3.48, 114.42], [-3.18, 114.76]],
             maxBoundsViscosity: 0.8
@@ -474,14 +469,14 @@
                 fill: true,
                 fillOpacity: light ? 0.28 : 0.78,
                 fillColor: light ? '#6b5746' : '#26211c',
-                smoothFactor: 2.2,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
         map.createPane('pane_basemap_bjm');
         map.getPane('pane_basemap_bjm').style.zIndex = 398;
         map.getPane('pane_basemap_bjm').style.pointerEvents = 'none';
-        var renderer_basemap_bjm = L.canvas({ pane: 'pane_basemap_bjm', padding: 0.5 });
+        var renderer_basemap_bjm = L.canvas({ pane: 'pane_basemap_bjm', padding: CANVAS_PAD });
         var layer_basemap_bjm = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
             attribution: '',
             interactive: false,
@@ -500,14 +495,14 @@
                 fill: true,
                 fillOpacity: 1,
                 fillColor: light ? '#ffffff' : '#1b1e25',
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
         map.createPane('pane_basemap_surface');
         map.getPane('pane_basemap_surface').style.zIndex = 399;
         map.getPane('pane_basemap_surface').style.pointerEvents = 'none';
-        var renderer_basemap_surface = L.canvas({ pane: 'pane_basemap_surface', padding: 0.5 });
+        var renderer_basemap_surface = L.canvas({ pane: 'pane_basemap_surface', padding: CANVAS_PAD });
         var layer_basemap_surface = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
             attribution: '',
             interactive: false,
@@ -592,14 +587,14 @@
                 fill: true,
                 fillOpacity: light ? 0.42 : 0.36,
                 fillColor: col,
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.2 : 2.5,
                 interactive: false
             };
         }
         map.createPane('pane_Kelurahan_Banjarmasin');
         map.getPane('pane_Kelurahan_Banjarmasin').style.zIndex = 400;
         map.getPane('pane_Kelurahan_Banjarmasin').style.pointerEvents = 'none';
-        var renderer_kel = L.canvas({ pane: 'pane_Kelurahan_Banjarmasin', padding: 0.5 });
+        var renderer_kel = L.canvas({ pane: 'pane_Kelurahan_Banjarmasin', padding: CANVAS_PAD });
         var KELURAHAN_DATA = [
             json_Kelurahan_Banjarmasin_Selatan_0,
             json_Kelurahan_Banjarmasin_Timur_1,
@@ -666,19 +661,21 @@
         }
         function pop_Administrasi_Kecamatan_Banjarmasin_5(feature, layer) {
             var nama = feature.properties && feature.properties['kecamata'] ? String(feature.properties['kecamata']) : '';
-            layer.on('mouseover', function () {
-                hoveredKec = layer;
-                applyKecHover(layer);
-            });
-            layer.on('mouseout', function () {
-                if (hoveredKec === layer) hoveredKec = null;
-                if (layer !== selectedKec && typeof window._refreshKecStyle === 'function') window._refreshKecStyle();
-            });
+            if (!IS_MOBILE) {
+                layer.on('mouseover', function () {
+                    hoveredKec = layer;
+                    applyKecHover(layer);
+                });
+                layer.on('mouseout', function () {
+                    if (hoveredKec === layer) hoveredKec = null;
+                    if (layer !== selectedKec) layer.setStyle(style_Administrasi_Kecamatan_Banjarmasin_5_0(feature));
+                });
+                if (nama) layer.bindTooltip('Kec. ' + nama, { sticky: true, direction: 'top', offset: [0, -8], className: 'kab-tip' });
+            }
             layer.on('click', function (e) {
                 L.DomEvent.stopPropagation(e);
                 if (typeof window._onSelectKec === 'function') window._onSelectKec(feature, layer);
             });
-            if (nama) layer.bindTooltip('Kec. ' + nama, { sticky: true, direction: 'top', offset: [0, -8], className: 'kab-tip' });
         }
         function style_Administrasi_Kecamatan_Banjarmasin_5_0(feature) {
             var light = isLightTheme();
@@ -696,13 +693,13 @@
                 fill: true,
                 fillOpacity: hasKel ? 0.01 : (light ? 0.85 : 0.78),
                 fillColor: pal[name] || pal['_default'],
-                smoothFactor: 1.8,
+                smoothFactor: IS_MOBILE ? 2.8 : 2.2,
                 interactive: true
             };
         }
         map.createPane('pane_Administrasi_Kecamatan_Banjarmasin_5');
         map.getPane('pane_Administrasi_Kecamatan_Banjarmasin_5').style.zIndex = 402;
-        var renderer_kec = L.canvas({ pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5', padding: 0.5 });
+        var renderer_kec = L.canvas({ pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5', padding: CANVAS_PAD });
         var layer_Administrasi_Kecamatan_Banjarmasin_5 = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
             attribution: '',
             interactive: true,
@@ -715,17 +712,17 @@
         map.addLayer(layer_Administrasi_Kecamatan_Banjarmasin_5);
 
         /* Layer Buffer Jangkauan — warna persis Peta Tematik (Proyek UAS.qgz, alpha 0.25) */
-        function createBufferLayer(jsonData, paneName, zIdx, styleFn) {
-            map.createPane(paneName);
-            var pane = map.getPane(paneName);
-            pane.style.zIndex = zIdx;
-            pane.style.pointerEvents = 'none';
-            var renderer = L.canvas({ pane: paneName, padding: 0.5 });
+        map.createPane('pane_buffers');
+        map.getPane('pane_buffers').style.zIndex = 403;
+        map.getPane('pane_buffers').style.pointerEvents = 'none';
+        var renderer_buffers = L.canvas({ pane: 'pane_buffers', padding: CANVAS_PAD });
+
+        function createBufferLayer(jsonData, styleFn) {
             return new L.geoJson(jsonData, {
                 attribution: '',
                 interactive: false,
-                renderer: renderer,
-                pane: paneName,
+                renderer: renderer_buffers,
+                pane: 'pane_buffers',
                 style: styleFn
             });
         }
@@ -733,7 +730,7 @@
         function style_Buffer_Alfamart_500m_9_0() {
             var light = isLightTheme();
             return {
-                pane: 'pane_Buffer_Alfamart_500m_9',
+                pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
                 color: light ? '#232323' : '#ef4444',
                 dashArray: '',
@@ -743,16 +740,16 @@
                 fill: true,
                 fillOpacity: 0.25,
                 fillColor: 'rgb(214,40,40)',
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
-        var layer_Buffer_Alfamart_500m_9 = createBufferLayer(json_Buffer_Alfamart_500m_9, 'pane_Buffer_Alfamart_500m_9', 403, style_Buffer_Alfamart_500m_9_0);
+        var layer_Buffer_Alfamart_500m_9 = createBufferLayer(json_Buffer_Alfamart_500m_9, style_Buffer_Alfamart_500m_9_0);
 
         function style_Buffer_Indomaret_500m_8_0() {
             var light = isLightTheme();
             return {
-                pane: 'pane_Buffer_Indomaret_500m_8',
+                pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
                 color: light ? '#232323' : '#38bdf8',
                 dashArray: '',
@@ -762,16 +759,16 @@
                 fill: true,
                 fillOpacity: 0.25,
                 fillColor: 'rgb(0,119,182)',
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
-        var layer_Buffer_Indomaret_500m_8 = createBufferLayer(json_Buffer_Indomaret_500m_8, 'pane_Buffer_Indomaret_500m_8', 404, style_Buffer_Indomaret_500m_8_0);
+        var layer_Buffer_Indomaret_500m_8 = createBufferLayer(json_Buffer_Indomaret_500m_8, style_Buffer_Indomaret_500m_8_0);
 
         function style_Buffer_Minimarket_Alternatif_500m_7_0() {
             var light = isLightTheme();
             return {
-                pane: 'pane_Buffer_Minimarket_Alternatif_500m_7',
+                pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
                 color: light ? '#232323' : '#2dd4bf',
                 dashArray: '',
@@ -781,16 +778,16 @@
                 fill: true,
                 fillOpacity: 0.25,
                 fillColor: 'rgb(42,157,143)',
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
-        var layer_Buffer_Minimarket_Alternatif_500m_7 = createBufferLayer(json_Buffer_Minimarket_Alternatif_500m_7, 'pane_Buffer_Minimarket_Alternatif_500m_7', 405, style_Buffer_Minimarket_Alternatif_500m_7_0);
+        var layer_Buffer_Minimarket_Alternatif_500m_7 = createBufferLayer(json_Buffer_Minimarket_Alternatif_500m_7, style_Buffer_Minimarket_Alternatif_500m_7_0);
 
         function style_Buffer_Warung_300m_6_0() {
             var light = isLightTheme();
             return {
-                pane: 'pane_Buffer_Warung_300m_6',
+                pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
                 color: light ? '#232323' : '#c47b3b',
                 dashArray: '',
@@ -800,24 +797,24 @@
                 fill: true,
                 fillOpacity: 0.25,
                 fillColor: 'rgb(141,85,36)',
-                smoothFactor: 2.0,
+                smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
         }
-        var layer_Buffer_Warung_300m_6 = createBufferLayer(json_Buffer_Warung_300m_6, 'pane_Buffer_Warung_300m_6', 406, style_Buffer_Warung_300m_6_0);
+        var layer_Buffer_Warung_300m_6 = createBufferLayer(json_Buffer_Warung_300m_6, style_Buffer_Warung_300m_6_0);
 
         /* Pane Spotlight Mask & Border */
         map.createPane('pane_kabMask');
         map.getPane('pane_kabMask').style.zIndex = 408;
         map.getPane('pane_kabMask').style.pointerEvents = 'none';
         map.getPane('pane_kabMask').classList.add('kab-mask-pane');
-        var renderer_kabMask = L.canvas({ pane: 'pane_kabMask', padding: 0.5 });
+        var renderer_kabMask = L.canvas({ pane: 'pane_kabMask', padding: CANVAS_PAD });
 
         map.createPane('pane_kabBorder');
         map.getPane('pane_kabBorder').style.zIndex = 409;
         map.getPane('pane_kabBorder').style.pointerEvents = 'none';
         map.getPane('pane_kabBorder').classList.add('kab-border-pane');
-        var renderer_kabBorder = L.canvas({ pane: 'pane_kabBorder', padding: 0.5 });
+        var renderer_kabBorder = L.canvas({ pane: 'pane_kabBorder', padding: CANVAS_PAD });
 
         /* Logo asli Peta Tematik (scaling via CSS variable --mk-sz tanpa loop 359x setIcon) */
         var _geraiIconCache = {};
@@ -839,12 +836,16 @@
             return _geraiIconCache[key];
         }
         var _lastGeraiSz = -1;
+        var _mkRaf = 0;
         function syncMarkerSizeVar() {
             var sz = getGeraiIconSize();
-            if (Math.abs(sz - _lastGeraiSz) < 2 && _lastGeraiSz !== -1) return;
+            if (Math.abs(sz - _lastGeraiSz) < 3 && _lastGeraiSz !== -1) return;
             _lastGeraiSz = sz;
-            var mapEl = document.getElementById('map');
-            if (mapEl) {
+            if (_mkRaf) cancelAnimationFrame(_mkRaf);
+            _mkRaf = requestAnimationFrame(function () {
+                _mkRaf = 0;
+                var mapEl = document.getElementById('map');
+                if (!mapEl) return;
                 mapEl.style.setProperty('--mk-sz', sz + 'px');
                 mapEl.style.setProperty('--mk-half', (-sz / 2) + 'px');
                 var wSz = Math.round(sz * 1.48);
@@ -853,7 +854,7 @@
                 mapEl.style.setProperty('--mk-h', hSz + 'px');
                 mapEl.style.setProperty('--mk-whalf', (-wSz / 2) + 'px');
                 mapEl.style.setProperty('--mk-hhalf', (-hSz / 2) + 'px');
-            }
+            });
         }
         syncMarkerSizeVar();
         map.on('zoomend', syncMarkerSizeVar);
