@@ -38,15 +38,15 @@
         });
     }
 
-    /* Spotlight mask & border Kecamatan terpilih (Canvas renderer) */
-    var kecMaskLayer = null;
-    var kecBorderLayer = null;
-    function updateKecSpotlight() {
-        if (kecMaskLayer) { map.removeLayer(kecMaskLayer); kecMaskLayer = null; }
-        if (kecBorderLayer) { map.removeLayer(kecBorderLayer); kecBorderLayer = null; }
-        if (!selectedKec || !selectedKec.feature || !selectedKec.feature.geometry) return;
+    /* Spotlight mask & border Kelurahan terpilih (Canvas renderer) */
+    var kelMaskLayer = null;
+    var kelBorderLayer = null;
+    function updateKelSpotlight() {
+        if (kelMaskLayer) { map.removeLayer(kelMaskLayer); kelMaskLayer = null; }
+        if (kelBorderLayer) { map.removeLayer(kelBorderLayer); kelBorderLayer = null; }
+        if (!selectedKel || !selectedKel.feature || !selectedKel.feature.geometry) return;
         var light = isLightTheme();
-        var geom = selectedKec.feature.geometry;
+        var geom = selectedKel.feature.geometry;
         var holes = [];
         if (geom.type === 'Polygon') {
             holes.push(geom.coordinates[0]);
@@ -55,7 +55,7 @@
         }
         var worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
         var maskGeo = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [worldRing].concat(holes) } };
-        kecMaskLayer = L.geoJSON(maskGeo, {
+        kelMaskLayer = L.geoJSON(maskGeo, {
             pane: 'pane_kabMask',
             renderer: typeof renderer_kabMask !== 'undefined' ? renderer_kabMask : undefined,
             interactive: false,
@@ -68,7 +68,7 @@
                 smoothFactor: 2.2
             }
         }).addTo(map);
-        kecBorderLayer = L.geoJSON(selectedKec.feature, {
+        kelBorderLayer = L.geoJSON(selectedKel.feature, {
             pane: 'pane_kabBorder',
             renderer: typeof renderer_kabBorder !== 'undefined' ? renderer_kabBorder : undefined,
             interactive: false,
@@ -84,47 +84,18 @@
         }).addTo(map);
     }
 
-    function kecStyle() {
+    function kelStyle() {
         layer_Administrasi_Kecamatan_Banjarmasin_5.setStyle(style_Administrasi_Kecamatan_Banjarmasin_5_0);
-        if (hoveredKec && hoveredKec !== selectedKec) applyKecHover(hoveredKec);
-        if (selectedKec) applyKecHighlight(selectedKec);
-        updateKecSpotlight();
+        updateKelurahanStyles();
+        if (hoveredKel && hoveredKel !== selectedKel) applyKelHover(hoveredKel);
+        if (selectedKel) applyKelHighlight(selectedKel);
+        updateKelSpotlight();
     }
-    window._refreshKecStyle = kecStyle;
+    window._refreshKelStyle = kelStyle;
 
     /* ============================================================
-       INDEX GERAI & DATA UTILS
+       INDEX GERAI & DATA UTILS (PEMETAAN PER KELURAHAN)
        ============================================================ */
-    var sources = [
-        { layer: layer_Tititk_Warung_10, jenis: 'WARUNG', label: 'Warung', dot: 'warung' },
-        { layer: layer_Titik_Alfamart_13, jenis: 'ALFAMART', label: 'Alfamart', dot: 'alfa' },
-        { layer: layer_Titik_Indomaret_12, jenis: 'INDOMARET', label: 'Indomaret', dot: 'indo' },
-        { layer: layer_Titik_Minimarket_Alternatif_11, jenis: 'MINIMARKET', label: 'Minimarket alt.', dot: 'mini' }
-    ];
-    var ORDER = { WARUNG: 0, ALFAMART: 1, INDOMARET: 2, MINIMARKET: 3 };
-    var index = [];
-    sources.forEach(function (s) {
-        s.layer.eachLayer(function (m) {
-            var p = (m.feature && m.feature.properties) || {};
-            var nama = p.NAMA || '(tanpa nama)';
-            var kec = p.KECAMATAN || '';
-            index.push({
-                marker: m,
-                jenis: s.jenis,
-                label: s.label,
-                dot: s.dot,
-                kecamatan: kec,
-                title: nama,
-                text: [nama, kec, s.label, s.jenis].join(' ').toLowerCase()
-            });
-        });
-    });
-    index.sort(function (a, b) {
-        if (a.jenis !== b.jenis) return ORDER[a.jenis] - ORDER[b.jenis];
-        return a.title.localeCompare(b.title);
-    });
-
-    /* Point-in-polygon untuk filter gerai per kecamatan */
     function ptInRing(x, y, ring) {
         var inside = false;
         for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -147,33 +118,116 @@
         }
         return false;
     }
+    function computeBbox(coords, b) {
+        if (typeof coords[0] === 'number') {
+            if (coords[0] < b[0]) b[0] = coords[0];
+            if (coords[1] < b[1]) b[1] = coords[1];
+            if (coords[0] > b[2]) b[2] = coords[0];
+            if (coords[1] > b[3]) b[3] = coords[1];
+            return;
+        }
+        for (var i = 0; i < coords.length; i++) computeBbox(coords[i], b);
+    }
 
-    var kecLayers = {};
-    var kecGeraiCache = {};
-    var wilSelect = $('wilSelect');
-    var kecNames = [];
-    layer_Administrasi_Kecamatan_Banjarmasin_5.eachLayer(function (l) {
-        var n = l.feature && l.feature.properties && l.feature.properties.kecamata;
-        if (n) { kecLayers[n] = l; kecNames.push(n); }
+    var kelGeoms = [];
+    if (typeof KELURAHAN_DATA !== 'undefined') {
+        KELURAHAN_DATA.forEach(function (fc) {
+            if (!fc || !fc.features) return;
+            fc.features.forEach(function (ft) {
+                var p = ft.properties || {};
+                var kelName = p.kel_desa ? String(p.kel_desa) : '';
+                if (!kelName || !ft.geometry) return;
+                var b = [Infinity, Infinity, -Infinity, -Infinity];
+                computeBbox(ft.geometry.coordinates, b);
+                kelGeoms.push({
+                    kel: kelName,
+                    kec: p.kecamata ? String(p.kecamata) : '',
+                    geom: ft.geometry,
+                    bbox: b
+                });
+            });
+        });
+    }
+
+    function findKelForPoint(lng, lat) {
+        for (var i = 0; i < kelGeoms.length; i++) {
+            var k = kelGeoms[i];
+            if (lng < k.bbox[0] || lng > k.bbox[2] || lat < k.bbox[1] || lat > k.bbox[3]) continue;
+            if (ptInGeom(lng, lat, k.geom)) return k;
+        }
+        return null;
+    }
+
+    var sources = [
+        { layer: layer_Tititk_Warung_10, jenis: 'WARUNG', label: 'Warung', dot: 'warung' },
+        { layer: layer_Titik_Alfamart_13, jenis: 'ALFAMART', label: 'Alfamart', dot: 'alfa' },
+        { layer: layer_Titik_Indomaret_12, jenis: 'INDOMARET', label: 'Indomaret', dot: 'indo' },
+        { layer: layer_Titik_Minimarket_Alternatif_11, jenis: 'MINIMARKET', label: 'Minimarket alt.', dot: 'mini' }
+    ];
+    var ORDER = { WARUNG: 0, ALFAMART: 1, INDOMARET: 2, MINIMARKET: 3 };
+    var index = [];
+    sources.forEach(function (s) {
+        s.layer.eachLayer(function (m) {
+            var p = (m.feature && m.feature.properties) || {};
+            var nama = p.NAMA || '(tanpa nama)';
+            var kec = p.KECAMATAN || '';
+            var ll = m.getLatLng();
+            var matchKel = findKelForPoint(ll.lng, ll.lat);
+            var kelName = matchKel ? matchKel.kel : '';
+            if (m.feature && m.feature.properties) m.feature.properties._KELURAHAN = kelName;
+            index.push({
+                marker: m,
+                jenis: s.jenis,
+                label: s.label,
+                dot: s.dot,
+                kecamatan: kec,
+                kelurahan: kelName,
+                title: nama,
+                text: [nama, kelName, kec, s.label, s.jenis].join(' ').toLowerCase()
+            });
+        });
     });
-    kecNames.sort().forEach(function (n) {
-        var opt = document.createElement('option');
-        opt.value = n; opt.textContent = n;
-        wilSelect.appendChild(opt);
+    index.sort(function (a, b) {
+        if (a.jenis !== b.jenis) return ORDER[a.jenis] - ORDER[b.jenis];
+        return a.title.localeCompare(b.title);
+    });
+
+    var kelLayers = {};
+    var kelGeraiCache = {};
+    var wilSelect = $('wilSelect');
+    var kelByKec = {};
+    if (typeof KELURAHAN_LAYERS !== 'undefined') {
+        KELURAHAN_LAYERS.forEach(function (grp) {
+            grp.eachLayer(function (l) {
+                var p = (l.feature && l.feature.properties) || {};
+                var kn = p.kel_desa ? String(p.kel_desa) : '';
+                var kc = p.kecamata ? String(p.kecamata) : 'Lainnya';
+                if (!kn) return;
+                kelLayers[kn] = l;
+                if (!kelByKec[kc]) kelByKec[kc] = [];
+                if (kelByKec[kc].indexOf(kn) === -1) kelByKec[kc].push(kn);
+            });
+        });
+    }
+    Object.keys(kelByKec).sort().forEach(function (kc) {
+        var grpEl = document.createElement('optgroup');
+        grpEl.label = 'Kec. ' + kc;
+        kelByKec[kc].sort().forEach(function (kn) {
+            var opt = document.createElement('option');
+            opt.value = kn;
+            opt.textContent = kn;
+            grpEl.appendChild(opt);
+        });
+        wilSelect.appendChild(grpEl);
     });
 
     function getGeraiForWil(nama) {
         if (!nama) return index;
-        if (kecGeraiCache[nama]) return kecGeraiCache[nama];
-        var l = kecLayers[nama];
-        if (!l) return [];
-        var geom = l.feature.geometry;
+        if (kelGeraiCache[nama]) return kelGeraiCache[nama];
         var res = index.filter(function (it) {
-            if (it.kecamatan && it.kecamatan.toLowerCase() === nama.toLowerCase()) return true;
-            var ll = it.marker.getLatLng();
-            return ptInGeom(ll.lng, ll.lat, geom);
+            return it.kelurahan === nama;
         });
-        kecGeraiCache[nama] = res;
+        kelGeraiCache[nama] = res;
         return res;
     }
 
@@ -182,7 +236,7 @@
        ============================================================ */
     var heroSvg = $('heroMapSvg');
     var mpHoverLabel = $('mpHoverLabel');
-    var defaultHoverText = '5 kecamatan · Kota Banjarmasin';
+    var defaultHoverText = '52 kelurahan · Kota Banjarmasin';
 
     function renderMixBar(container, counts) {
         if (!container) return;
@@ -335,46 +389,44 @@
         });
         heroSvg.appendChild(gBase);
 
-        /* 52 Kelurahan berwarna eksak Peta Tematik */
+        /* 52 Kelurahan berwarna eksak Peta Tematik + hover interaktif per kelurahan */
         if (typeof KELURAHAN_DATA !== 'undefined' && typeof KEL_PALETTE !== 'undefined') {
             var gKel = document.createElementNS(ns, 'g');
-            gKel.setAttribute('pointer-events', 'none');
             KELURAHAN_DATA.forEach(function (fc) {
                 if (!fc || !fc.features) return;
                 fc.features.forEach(function (f) {
                     var kel = (f.properties && f.properties.kel_desa) ? String(f.properties.kel_desa) : '';
                     var kp = document.createElementNS(ns, 'path');
                     kp.setAttribute('d', geomToPath(f.geometry));
+                    kp.setAttribute('class', 'mp-kec');
                     kp.setAttribute('fill', KEL_PALETTE[kel] || '#cbd5e1');
                     kp.setAttribute('fill-opacity', light ? '0.42' : '0.38');
                     kp.setAttribute('stroke', kelStroke);
                     kp.setAttribute('stroke-width', '0.6');
+                    kp.addEventListener('mouseenter', function () {
+                        if (mpHoverLabel && kel) {
+                            var count = getGeraiForWil(kel).length;
+                            mpHoverLabel.textContent = 'Kel. ' + kel + ' · ' + count + ' gerai';
+                        }
+                    });
+                    kp.addEventListener('mouseleave', function () {
+                        if (mpHoverLabel) mpHoverLabel.textContent = defaultHoverText;
+                    });
                     gKel.appendChild(kp);
                 });
             });
             heroSvg.appendChild(gKel);
         }
 
-        /* Garis batas kecamatan merah (#e31a1c) + hover interaktif per kecamatan */
+        /* Garis batas kecamatan merah (#e31a1c) non-interaktif */
         var gPoly = document.createElementNS(ns, 'g');
+        gPoly.setAttribute('pointer-events', 'none');
         json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
-            var name = String((f.properties && f.properties.kecamata) || '');
             var path = document.createElementNS(ns, 'path');
             path.setAttribute('d', geomToPath(f.geometry));
-            path.setAttribute('class', 'mp-kec');
-            path.setAttribute('fill', '#ffffff');
-            path.setAttribute('fill-opacity', '0.01');
+            path.setAttribute('fill', 'none');
             path.setAttribute('stroke', strokeCol);
             path.setAttribute('stroke-width', '1.4');
-            path.addEventListener('mouseenter', function () {
-                if (mpHoverLabel) {
-                    var count = getGeraiForWil(name).length;
-                    mpHoverLabel.textContent = 'Kec. ' + name + ' · ' + count + ' gerai';
-                }
-            });
-            path.addEventListener('mouseleave', function () {
-                if (mpHoverLabel) mpHoverLabel.textContent = defaultHoverText;
-            });
             gPoly.appendChild(path);
         });
         heroSvg.appendChild(gPoly);
@@ -457,8 +509,7 @@
         if (mapThemeBtn) { mapThemeBtn.title = ttl; mapThemeBtn.setAttribute('aria-label', ttl); }
         if (typeof layer_basemap_bjm !== 'undefined') layer_basemap_bjm.setStyle(style_basemap_bjm_0);
         if (typeof layer_basemap_surface !== 'undefined') layer_basemap_surface.setStyle(style_basemap_surface_0);
-        kecStyle();
-        updateKelurahanStyles();
+        kelStyle();
         updateBufferStyles();
         if (!document.body.classList.contains('in-map')) renderHeroPreview();
     }
@@ -585,8 +636,9 @@
     }
 
     /* Segmented tab switching + collapse panel kiri */
-    function openTab(tabName) {
-        document.body.classList.remove('panel-closed');
+    var openDockLabel = $('openDock') && $('openDock').querySelector('span');
+    function openTab(tabName, keepClosed) {
+        if (!keepClosed) document.body.classList.remove('panel-closed');
         document.querySelectorAll('#rpanel .segtab').forEach(function (b) {
             var isAct = b.dataset.tab === tabName;
             b.classList.toggle('active', isAct);
@@ -691,7 +743,7 @@
 
             var sub = document.createElement('span');
             sub.className = 'kp-sub';
-            sub.textContent = it.label + (it.kecamatan ? ' · Kec. ' + it.kecamatan : '');
+            sub.textContent = it.label + (it.kelurahan ? ' · Kel. ' + it.kelurahan : (it.kecamatan ? ' · Kec. ' + it.kecamatan : ''));
 
             body.appendChild(nameEl);
             body.appendChild(sub);
@@ -773,38 +825,40 @@
         filterWil = '';
         wilSelect.value = '';
         rpWilTitle.textContent = 'Seluruh Kota Banjarmasin';
+        if (openDockLabel) openDockLabel.textContent = 'ZonaGerai';
         rpResetWil.classList.remove('show');
-        if (selectedKec) { selectedKec = null; kecStyle(); }
+        if (selectedKel) { selectedKel = null; kelStyle(); }
         renderGeraiList();
         syncJenisLayers();
         syncGeraiHighlight();
         if (flyBack) fitDefaultView(true);
     }
 
-    window._onSelectKec = function (feature, layer) {
-        if (selectedKec === layer) {
+    window._onSelectKel = function (feature, layer) {
+        if (selectedKel === layer) {
             resetSelection(true);
             return;
         }
-        var nama = (feature && feature.properties && feature.properties.kecamata) || '';
-        selectedKec = layer;
+        var nama = (feature && feature.properties && feature.properties.kel_desa) || '';
+        selectedKel = layer;
         filterWil = nama;
         wilSelect.value = nama;
-        rpWilTitle.textContent = 'Kec. ' + nama;
+        rpWilTitle.textContent = 'Kel. ' + nama;
+        if (openDockLabel) openDockLabel.textContent = 'Kel. ' + nama;
         rpResetWil.classList.add('show');
-        kecStyle();
-        openTab('jelajah');
+        kelStyle();
+        openTab('jelajah', window.innerWidth <= 760);
         renderGeraiList();
         syncJenisLayers();
         syncGeraiHighlight();
-        map.flyToBounds(layer.getBounds(), { padding: [48, 48], maxZoom: 15, duration: 0.65, easeLinearity: 0.25 });
+        map.flyToBounds(layer.getBounds(), { padding: [56, 56], maxZoom: 16, duration: 0.65, easeLinearity: 0.25 });
     };
 
     wilSelect.onchange = function () {
         var nama = wilSelect.value;
         if (!nama) { resetSelection(true); return; }
-        var l = kecLayers[nama];
-        if (l) window._onSelectKec(l.feature, l);
+        var l = kelLayers[nama];
+        if (l) window._onSelectKel(l.feature, l);
     };
     rpResetWil.onclick = function () { resetSelection(true); };
     $('btnResetMap').onclick = function () { resetSelection(true); };
@@ -815,7 +869,7 @@
             map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
             return;
         }
-        if (selectedKec) resetSelection(false);
+        if (selectedKel) resetSelection(false);
     });
 
     $('jenisChips').querySelectorAll('.rp-chip').forEach(function (ch) {
@@ -859,13 +913,12 @@
             }
             if (!cb.checked) {
                 map.removeLayer(l);
-                kecStyle();
+                kelStyle();
                 return;
             }
             map.addLayer(l);
             updateBufferStyles();
-            updateKelurahanStyles();
-            kecStyle();
+            kelStyle();
             if (filterWil) syncGeraiHighlight();
         };
     });

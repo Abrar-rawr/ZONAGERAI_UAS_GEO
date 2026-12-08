@@ -1218,20 +1218,25 @@ body.in-map .leaflet-top.leaflet-left {
     display: flex;
     flex-direction: column;
     color: var(--text-primary);
-    transition: transform 240ms var(--ease), opacity 240ms var(--ease);
+    transition: transform 240ms var(--ease), opacity 240ms var(--ease), visibility 0s linear 0s;
 }
 body:not(.in-map) #rpanel {
     transform: translateX(-100%);
     opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
 }
 body.in-map #rpanel {
-    transition: transform 620ms var(--ease) 300ms, opacity 460ms ease 300ms;
+    transition: transform 620ms var(--ease) 300ms, opacity 460ms ease 300ms, visibility 0s linear 0s;
 }
 body.in-map.map-ready #rpanel {
-    transition: transform 260ms var(--ease);
+    transition: transform 260ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s;
 }
 body.panel-closed #rpanel {
     transform: translateX(-100%);
+    pointer-events: none;
+    visibility: hidden;
+    transition: transform 240ms var(--ease), opacity 240ms var(--ease), visibility 0s linear 240ms;
 }
 
 .dock-top {
@@ -1381,6 +1386,7 @@ body.panel-closed #rpanel {
 }
 
 .rp-pad {
+    flex: none;
     padding: 16px;
     border-bottom: 1px solid var(--line);
     display: flex;
@@ -1392,6 +1398,18 @@ body.panel-closed #rpanel {
     flex: 1;
     overflow-y: auto;
     padding: 16px;
+}
+.rview[data-view="jelajah"] .rp-scroll {
+    padding: 0 16px 16px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+.rp-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
 }
 
 /* Search Input */
@@ -1565,6 +1583,15 @@ body.panel-closed #rpanel {
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
+}
+.rview[data-view="jelajah"] .rp-sec-row {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background-color: var(--bg-deep);
+    margin: 0 -16px 8px;
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid var(--line);
 }
 .rp-sec-title {
     font-size: 12px;
@@ -2073,31 +2100,6 @@ body:not(.in-map) #legendbox {
     }
 }
 
-@media (max-height: 780px) {
-    .rview[data-view="jelajah"] {
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
-    }
-    .rview[data-view="jelajah"] .rp-pad {
-        flex: none;
-    }
-    .rview[data-view="jelajah"] .rp-scroll {
-        flex: none;
-        overflow: visible;
-        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    }
-    .rview[data-view="jelajah"] .rp-sec-row {
-        position: sticky;
-        top: 0;
-        z-index: 4;
-        background-color: var(--bg-deep);
-        margin: -16px -16px 10px;
-        padding: 12px 16px 10px;
-        border-bottom: 1px solid var(--line);
-    }
-}
-
 @media (max-width: 760px) {
     :root,
     :root[data-theme="light"],
@@ -2172,8 +2174,9 @@ body:not(.in-map) #legendbox {
         touch-action: manipulation;
     }
     .rp-pad {
-        padding: 12px 14px;
-        gap: 10px;
+        flex: none;
+        padding: 10px 14px 12px;
+        gap: 8px;
     }
     .rp-search {
         height: 42px;
@@ -2220,9 +2223,16 @@ body:not(.in-map) #legendbox {
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
     }
+    .rview[data-view="jelajah"] .rp-scroll {
+        padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .rp-summary {
+        padding: 12px 0;
+        gap: 10px;
+    }
     .rview[data-view="jelajah"] .rp-sec-row {
-        margin: -14px -14px 10px;
-        padding: 12px 14px 10px;
+        margin: 0 -14px 8px;
+        padding: 10px 14px 8px;
     }
     #kpList {
         gap: 6px;
@@ -2257,6 +2267,12 @@ body:not(.in-map) #legendbox {
         padding: 0 14px;
         border-radius: 10px;
         touch-action: manipulation;
+    }
+    #openDock span {
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     #toppills {
         top: calc(12px + env(safe-area-inset-top, 0px));

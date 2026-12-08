@@ -109,7 +109,7 @@
                                         <span class="mp-live-dot" aria-hidden="true"></span>
                                         <span>Pratinjau Sebaran Gerai</span>
                                     </span>
-                                    <span class="mp-sub" id="mpHoverLabel">5 kecamatan · Kota Banjarmasin</span>
+                                    <span class="mp-sub" id="mpHoverLabel">52 kelurahan · Kota Banjarmasin</span>
                                 </div>
                                 <span class="mp-coord mono">-3.319° S, 114.590° E</span>
                             </div>
@@ -186,15 +186,15 @@
                             <div class="fcard-ic ic-blue" aria-hidden="true">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
                             </div>
-                            <h3>Zonasi &amp; Sorotan Kecamatan</h3>
-                            <p>Klik wilayah kecamatan untuk mengaktifkan mode spotlight, memfokuskan daftar gerai beserta proporsi ritel modern vs. warung, dan menampilkan batas kelurahan.</p>
+                            <h3>Zonasi &amp; Sorotan Kelurahan</h3>
+                            <p>Klik wilayah kelurahan untuk mengaktifkan mode spotlight, memfokuskan daftar gerai beserta proporsi ritel modern vs. warung, dan melihat batas administrasi.</p>
                         </article>
                     </div>
 
                     <div class="cta-banner reveal" style="--d:0.1s">
                         <div class="cta-banner-copy">
                             <h3>Siap menjelajahi peta ritel Banjarmasin?</h3>
-                            <p>Buka kanvas peta interaktif untuk menyaring kategori gerai, menyalakan zona buffer, dan membandingkan sebaran antar kecamatan.</p>
+                            <p>Buka kanvas peta interaktif untuk menyaring kategori gerai, menyalakan zona buffer, dan membandingkan sebaran antar kelurahan.</p>
                         </div>
                         <button class="btn-primary enter" type="button">
                             <span>Mulai Eksplorasi</span>
@@ -257,10 +257,10 @@
                 <div class="rp-pad">
                     <div class="rp-search-wrap">
                         <svg class="ic rp-search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <input class="rp-search" id="sbq" type="search" placeholder="Cari gerai atau kecamatan" autocomplete="off">
+                        <input class="rp-search" id="sbq" type="search" placeholder="Cari gerai atau kelurahan" autocomplete="off">
                     </div>
                     <label class="rp-wil" for="wilSelect">
-                        <span>Kecamatan</span>
+                        <span>Kelurahan</span>
                         <select id="wilSelect"><option value="">Seluruh Kota Banjarmasin</option></select>
                     </label>
                     <div class="rp-chips" id="jenisChips" role="group" aria-label="Filter kategori gerai">
@@ -270,33 +270,35 @@
                         <button class="rp-chip" type="button" data-jenis="INDOMARET">Indomaret</button>
                         <button class="rp-chip" type="button" data-jenis="MINIMARKET">Minimarket</button>
                     </div>
-                    <div class="rp-stats">
-                        <button class="rp-stat-box st-warung" type="button" data-stat-jenis="WARUNG">
-                            <span class="rp-stat-head"><span class="cat-dot is-warung"></span><small>Warung</small></span>
-                            <b class="mono" id="cntWarung">0</b>
-                        </button>
-                        <button class="rp-stat-box st-alfa" type="button" data-stat-jenis="ALFAMART">
-                            <span class="rp-stat-head"><span class="cat-dot is-alfa"></span><small>Alfamart</small></span>
-                            <b class="mono" id="cntAlfa">0</b>
-                        </button>
-                        <button class="rp-stat-box st-indo" type="button" data-stat-jenis="INDOMARET">
-                            <span class="rp-stat-head"><span class="cat-dot is-indo"></span><small>Indomaret</small></span>
-                            <b class="mono" id="cntIndo">0</b>
-                        </button>
-                        <button class="rp-stat-box st-mini" type="button" data-stat-jenis="MINIMARKET">
-                            <span class="rp-stat-head"><span class="cat-dot is-mini"></span><small>Minimarket alt.</small></span>
-                            <b class="mono" id="cntMini">0</b>
-                        </button>
-                    </div>
-                    <div class="rp-mix">
-                        <div class="rp-mix-bar" id="rpMixBar" aria-hidden="true"></div>
-                        <div class="rp-mix-meta">
-                            <span id="rpMixWarung">Warung 0%</span>
-                            <span id="rpMixModern">Ritel modern 0%</span>
-                        </div>
-                    </div>
                 </div>
                 <div class="rp-scroll">
+                    <div class="rp-summary">
+                        <div class="rp-stats">
+                            <button class="rp-stat-box st-warung" type="button" data-stat-jenis="WARUNG">
+                                <span class="rp-stat-head"><span class="cat-dot is-warung"></span><small>Warung</small></span>
+                                <b class="mono" id="cntWarung">0</b>
+                            </button>
+                            <button class="rp-stat-box st-alfa" type="button" data-stat-jenis="ALFAMART">
+                                <span class="rp-stat-head"><span class="cat-dot is-alfa"></span><small>Alfamart</small></span>
+                                <b class="mono" id="cntAlfa">0</b>
+                            </button>
+                            <button class="rp-stat-box st-indo" type="button" data-stat-jenis="INDOMARET">
+                                <span class="rp-stat-head"><span class="cat-dot is-indo"></span><small>Indomaret</small></span>
+                                <b class="mono" id="cntIndo">0</b>
+                            </button>
+                            <button class="rp-stat-box st-mini" type="button" data-stat-jenis="MINIMARKET">
+                                <span class="rp-stat-head"><span class="cat-dot is-mini"></span><small>Minimarket alt.</small></span>
+                                <b class="mono" id="cntMini">0</b>
+                            </button>
+                        </div>
+                        <div class="rp-mix">
+                            <div class="rp-mix-bar" id="rpMixBar" aria-hidden="true"></div>
+                            <div class="rp-mix-meta">
+                                <span id="rpMixWarung">Warung 0%</span>
+                                <span id="rpMixModern">Ritel modern 0%</span>
+                            </div>
+                        </div>
+                    </div>
                     <div class="rp-sec-row">
                         <div class="rp-sec-title" id="kpMeta">Daftar gerai</div>
                         <span class="rp-sec-count mono" id="kpCount">0</span>
@@ -337,7 +339,7 @@
                     </div>
                     <div class="info-card">
                         <h3>Panduan navigasi</h3>
-                        <p>Klik wilayah kecamatan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur warna kelurahan.</p>
+                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
                     </div>
                     <div class="info-card">
                         <h3>Sumber proyek</h3>
@@ -557,7 +559,6 @@
         /* 2. Alas permukaan basemap Batas Kecamatan (berbagi canvas dengan layer kelurahan) */
         map.createPane('pane_Kelurahan_Banjarmasin');
         map.getPane('pane_Kelurahan_Banjarmasin').style.zIndex = 400;
-        map.getPane('pane_Kelurahan_Banjarmasin').style.pointerEvents = 'none';
         var renderer_kel = L.canvas({ pane: 'pane_Kelurahan_Banjarmasin', padding: CANVAS_PAD });
 
         function style_basemap_surface_0() {
@@ -642,7 +643,60 @@
             'Surgi Mufti': 'rgb(250,190,212)'
         };
 
-        /* Layer 52 Kelurahan berwarna persis Peta Tematik (Canvas renderer, default ON) */
+        /* Layer 52 Kelurahan interaktif berwarna persis Peta Tematik (Canvas renderer, default ON) */
+        var selectedKel = null;
+        var hoveredKel = null;
+
+        function applyKelHighlight(layer) {
+            if (!layer) return;
+            var light = isLightTheme();
+            layer.setStyle({
+                color: 'transparent',
+                weight: 0,
+                opacity: 0,
+                fillOpacity: light ? 0.54 : 0.48
+            });
+            if (layer.bringToFront) layer.bringToFront();
+        }
+        function applyKelHover(layer) {
+            if (!layer || layer === selectedKel) return;
+            var light = isLightTheme();
+            layer.setStyle({
+                color: light ? '#111827' : '#ffffff',
+                weight: 2.2,
+                opacity: 0.95,
+                fillOpacity: light ? 0.62 : 0.54
+            });
+            if (layer.bringToFront) layer.bringToFront();
+            if (selectedKel && selectedKel.bringToFront) selectedKel.bringToFront();
+        }
+        function pop_Kelurahan_Banjarmasin(feature, layer) {
+            var p = (feature && feature.properties) || {};
+            var kel = p.kel_desa ? String(p.kel_desa) : '';
+            var kec = p.kecamata ? String(p.kecamata) : '';
+            if (!IS_MOBILE) {
+                layer.on('mouseover', function () {
+                    hoveredKel = layer;
+                    applyKelHover(layer);
+                });
+                layer.on('mouseout', function () {
+                    if (hoveredKel === layer) hoveredKel = null;
+                    if (layer !== selectedKel) layer.setStyle(style_Kelurahan_Banjarmasin_0(feature));
+                });
+                if (kel) layer.bindTooltip('Kel. ' + kel + (kec ? ' · Kec. ' + kec : ''), { sticky: true, direction: 'top', offset: [0, -8], className: 'kab-tip' });
+            }
+            layer.on('click', function (e) {
+                var hitMarker = renderer_markers.findMarkerAt(e.layerPoint);
+                if (hitMarker) {
+                    L.DomEvent.stopPropagation(e);
+                    hitMarker.openPopup();
+                    map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
+                    return;
+                }
+                L.DomEvent.stopPropagation(e);
+                if (typeof window._onSelectKel === 'function') window._onSelectKel(feature, layer);
+            });
+        }
         function style_Kelurahan_Banjarmasin_0(feature) {
             var light = isLightTheme();
             var kel = (feature && feature.properties && feature.properties.kel_desa) ? String(feature.properties.kel_desa) : '';
@@ -657,7 +711,7 @@
                 fillOpacity: light ? 0.42 : 0.36,
                 fillColor: col,
                 smoothFactor: IS_MOBILE ? 3.2 : 2.5,
-                interactive: false
+                interactive: true
             };
         }
         var KELURAHAN_DATA = [
@@ -670,18 +724,17 @@
         var KELURAHAN_LAYERS = KELURAHAN_DATA.map(function (data) {
             return new L.geoJson(simplifyGeoJson(data, SIMP_TOL), {
                 attribution: '',
-                interactive: false,
+                interactive: true,
                 renderer: renderer_kel,
                 pane: 'pane_Kelurahan_Banjarmasin',
+                onEachFeature: pop_Kelurahan_Banjarmasin,
                 style: style_Kelurahan_Banjarmasin_0
             });
         });
         var layer_Kelurahan_Banjarmasin = L.layerGroup(KELURAHAN_LAYERS);
         map.addLayer(layer_Kelurahan_Banjarmasin);
 
-        /* Layer Kecamatan interaktif — garis batas merah (#e31a1c) persis Peta Tematik */
-        var selectedKec = null;
-        var hoveredKec = null;
+        /* Layer Kecamatan — garis batas merah (#e31a1c) non-interaktif agar klik tembus ke kelurahan */
         var KEC_PALETTE = {
             light: {
                 'Banjarmasin Utara': '#e5decb',
@@ -701,54 +754,6 @@
             }
         };
 
-        function applyKecHighlight(layer) {
-            if (!layer) return;
-            layer.setStyle({
-                color: 'transparent',
-                weight: 0,
-                opacity: 0,
-                fillOpacity: 0.01
-            });
-            if (layer.bringToFront) layer.bringToFront();
-        }
-        function applyKecHover(layer) {
-            if (!layer || layer === selectedKec) return;
-            var light = isLightTheme();
-            layer.setStyle({
-                color: light ? '#e31a1c' : '#ff4d4f',
-                weight: 2.6,
-                opacity: 1,
-                fillColor: '#ffffff',
-                fillOpacity: light ? 0.14 : 0.08
-            });
-            if (layer.bringToFront) layer.bringToFront();
-            if (selectedKec && selectedKec.bringToFront) selectedKec.bringToFront();
-        }
-        function pop_Administrasi_Kecamatan_Banjarmasin_5(feature, layer) {
-            var nama = feature.properties && feature.properties['kecamata'] ? String(feature.properties['kecamata']) : '';
-            if (!IS_MOBILE) {
-                layer.on('mouseover', function () {
-                    hoveredKec = layer;
-                    applyKecHover(layer);
-                });
-                layer.on('mouseout', function () {
-                    if (hoveredKec === layer) hoveredKec = null;
-                    if (layer !== selectedKec) layer.setStyle(style_Administrasi_Kecamatan_Banjarmasin_5_0(feature));
-                });
-                if (nama) layer.bindTooltip('Kec. ' + nama, { sticky: true, direction: 'top', offset: [0, -8], className: 'kab-tip' });
-            }
-            layer.on('click', function (e) {
-                var hitMarker = renderer_markers.findMarkerAt(e.layerPoint);
-                if (hitMarker) {
-                    L.DomEvent.stopPropagation(e);
-                    hitMarker.openPopup();
-                    map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
-                    return;
-                }
-                L.DomEvent.stopPropagation(e);
-                if (typeof window._onSelectKec === 'function') window._onSelectKec(feature, layer);
-            });
-        }
         function style_Administrasi_Kecamatan_Banjarmasin_5_0(feature) {
             var light = isLightTheme();
             var hasKel = map.hasLayer(layer_Kelurahan_Banjarmasin);
@@ -762,22 +767,22 @@
                 lineCap: 'round',
                 lineJoin: 'round',
                 weight: 1.75,
-                fill: true,
-                fillOpacity: hasKel ? 0.01 : (light ? 0.85 : 0.78),
+                fill: !hasKel,
+                fillOpacity: hasKel ? 0 : (light ? 0.85 : 0.78),
                 fillColor: pal[name] || pal['_default'],
                 smoothFactor: IS_MOBILE ? 2.8 : 2.2,
-                interactive: true
+                interactive: false
             };
         }
         map.createPane('pane_Administrasi_Kecamatan_Banjarmasin_5');
         map.getPane('pane_Administrasi_Kecamatan_Banjarmasin_5').style.zIndex = 402;
+        map.getPane('pane_Administrasi_Kecamatan_Banjarmasin_5').style.pointerEvents = 'none';
         var renderer_kec = L.canvas({ pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5', padding: CANVAS_PAD });
         var layer_Administrasi_Kecamatan_Banjarmasin_5 = new L.geoJson(simpKecData, {
             attribution: '',
-            interactive: true,
+            interactive: false,
             renderer: renderer_kec,
             pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5',
-            onEachFeature: pop_Administrasi_Kecamatan_Banjarmasin_5,
             style: style_Administrasi_Kecamatan_Banjarmasin_5_0
         });
         bounds_group.addLayer(layer_Administrasi_Kecamatan_Banjarmasin_5);
@@ -1052,14 +1057,16 @@
             var lat = ll.lat.toFixed(6), lng = ll.lng.toFixed(6);
             var gmapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
             var nama = p.NAMA ? escHtml(p.NAMA) : cfg.label;
+            var kel = p._KELURAHAN ? escHtml(p._KELURAHAN) : '';
             var kec = p.KECAMATAN ? escHtml(p.KECAMATAN) : 'Kota Banjarmasin';
+            var lokasi = kel ? ('Kel. ' + kel + ', Kec. ' + kec) : ('Kecamatan ' + kec + ', Kota Banjarmasin');
             var html = '<div class="zg-pop">';
             html += '<div class="zg-pop-head">';
             html += '<span class="kp-badge ' + cfg.cls + '"><span class="cat-dot is-' + cfg.dot + '"></span>' + cfg.label + '</span>';
             html += '<div class="zg-pop-title">' + nama + '</div>';
             html += '</div><div class="zg-pop-body">';
             html += '<div class="zg-pop-rows">';
-            html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>Kecamatan ' + kec + ', Kota Banjarmasin</span></div>';
+            html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>' + lokasi + '</span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.radius + '<span>Zona layanan <strong class="mono">' + cfg.radius + '</strong></span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
             html += '</div>';
