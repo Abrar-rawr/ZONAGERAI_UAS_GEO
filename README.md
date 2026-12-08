@@ -60,11 +60,11 @@ Buka langsung di browser tanpa instalasi:
 
 ### 2. Menjalankan WebGIS secara Lokal
 ```bash
-git clone [https://github.com/Abrar-rawr/ZONAGERAI_UAS_GEO.git](https://github.com/Abrar-rawr/ZONAGERAI_UAS_GEO.git)
+git clone https://github.com/Abrar-rawr/ZONAGERAI_UAS_GEO.git
 cd ZONAGERAI_UAS_GEO
 python3 -m http.server 8000
 ```
-Buka `[invalid URL]` di browser (atau buka `WebGIS/index.html` dengan VS Code Live Server).
+Buka `http://localhost:8000/WebGIS/` di browser (atau buka `WebGIS/index.html` dengan VS Code Live Server).
 
 ### 3. Menjalankan Script Pengolahan Data
 ```bash
