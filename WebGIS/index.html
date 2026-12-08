@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="./custom_code/custom.css">
+        <title>ZonaGerai · Peta Ritel Modern &amp; Warung Kota Banjarmasin</title>
+        <script>
+            try {
+                var savedTheme = localStorage.getItem('zg-theme-v3');
+                document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light' : 'dark');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        </script>
+    </head>
+    <body>
+        <div id="enterVeil" aria-hidden="true">
+            <div class="ev-core">
+                <span class="ev-ring"></span>
+                <div class="ev-brand">Zona<span>Gerai</span></div>
+                <div class="ev-sub">Memuat Peta Banjarmasin</div>
+            </div>
+        </div>
+
+        <div id="landing">
+            <div class="land-bg" aria-hidden="true">
+                <div class="land-grid"></div>
+                <div class="land-orb orb-a"></div>
+                <div class="land-orb orb-b"></div>
+            </div>
+
+            <header class="land-nav">
+                <div class="land-nav-inner">
+                    <a class="brand-lockup" href="#landing-top">
+                        <span class="brand-badge" aria-hidden="true">
+                            <svg class="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5" opacity="0.55"/>
+                                <circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="1.6"/>
+                                <circle cx="12" cy="12" r="2.4" fill="var(--accent)"/>
+                            </svg>
+                        </span>
+                        <span class="brand-name">Zona<span>Gerai</span></span>
+                    </a>
+                    <nav class="land-links" aria-label="Navigasi utama">
+                        <a href="#ringkasan">Cakupan Data</a>
+                        <a href="#metode">Fitur &amp; Metode</a>
+                    </nav>
+                    <div class="land-actions">
+                        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
+                            <svg class="ic ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                            <svg class="ic ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        </button>
+                        <button class="btn-nav enter" type="button">
+                            <span>Buka Peta</span>
+                            <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <main id="landing-top">
+                <section class="hero">
+                    <div class="hero-copy">
+                        <div class="hero-pill enter-rise" style="--stagger:0">
+                            <span class="pill-dot" aria-hidden="true"></span>
+                            <span>WebGIS Interaktif · Kota Banjarmasin</span>
+                        </div>
+                        <h1 class="enter-rise" style="--stagger:1">
+                            Peta sebaran <span class="text-grad">minimarket dan warung</span> di Banjarmasin
+                        </h1>
+                        <p class="hero-lead enter-rise" style="--stagger:2">
+                            Eksplorasi spasial lokasi ritel modern (Alfamart, Indomaret, minimarket alternatif) dan warung tradisional beserta analisis radius layanan di lima kecamatan Kota Banjarmasin.
+                        </p>
+                        <div class="hero-cta enter-rise" style="--stagger:3">
+                            <button class="btn-primary enter" type="button">
+                                <span>Buka Peta Interaktif</span>
+                                <svg class="ic btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            </button>
+                            <a class="btn-secondary" href="#ringkasan">Lihat Cakupan Data</a>
+                        </div>
+                        <div class="hero-metrics enter-rise" style="--stagger:4">
+                            <div class="hm-item">
+                                <strong class="mono" id="heroTotal">359</strong>
+                                <span>Titik Gerai</span>
+                            </div>
+                            <div class="hm-div" aria-hidden="true"></div>
+                            <div class="hm-item">
+                                <strong class="mono">500&thinsp;m</strong>
+                                <span>Buffer Ritel Modern</span>
+                            </div>
+                            <div class="hm-div" aria-hidden="true"></div>
+                            <div class="hm-item">
+                                <strong class="mono">300&thinsp;m</strong>
+                                <span>Buffer Warung</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hero-visual enter-rise" style="--stagger:2">
+                        <div class="map-preview" role="region" aria-label="Pratinjau sebaran gerai Kota Banjarmasin">
+                            <div class="mp-head">
+                                <div class="mp-title">
+                                    <span class="mp-title-row">
+                                        <span class="mp-live-dot" aria-hidden="true"></span>
+                                        <span>Pratinjau Sebaran Gerai</span>
+                                    </span>
+                                    <span class="mp-sub" id="mpHoverLabel">5 kecamatan · Kota Banjarmasin</span>
+                                </div>
+                                <span class="mp-coord mono">-3.319° S, 114.590° E</span>
+                            </div>
+                            <div class="mp-canvas-wrap" title="Klik untuk membuka peta interaktif">
+                                <svg id="heroMapSvg" class="mp-svg" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+                                <div class="mp-hover-cta" aria-hidden="true">
+                                    <span>Jelajahi Peta Interaktif</span>
+                                    <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                </div>
+                                <div class="mp-scale" aria-hidden="true">
+                                    <span class="mp-scale-bar"></span>
+                                    <span class="mono">500&thinsp;m</span>
+                                </div>
+                            </div>
+                            <div class="mp-foot">
+                                <div class="mp-bar" id="heroMixBar" aria-hidden="true"></div>
+                                <div class="mp-legend">
+                                    <div class="mp-leg-item"><span class="mp-leg-top"><span class="cat-dot is-warung"></span><span>Warung</span></span><strong class="mono" id="pvWarung">0</strong></div>
+                                    <div class="mp-leg-item"><span class="mp-leg-top"><span class="cat-dot is-alfa"></span><span>Alfamart</span></span><strong class="mono" id="pvAlfa">0</strong></div>
+                                    <div class="mp-leg-item"><span class="mp-leg-top"><span class="cat-dot is-indo"></span><span>Indomaret</span></span><strong class="mono" id="pvIndo">0</strong></div>
+                                    <div class="mp-leg-item"><span class="mp-leg-top"><span class="cat-dot is-mini"></span><span>Minimarket alt.</span></span><strong class="mono" id="pvMini">0</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="landing-overview" id="ringkasan">
+                    <div class="ov-header reveal">
+                        <span class="ov-tag">Cakupan Spasial</span>
+                        <h2>Data terstruktur untuk analisis ritel kota</h2>
+                        <p>Seluruh titik gerai, batas administratif kecamatan hingga kelurahan, dan zona buffer dirender langsung dari himpunan data geospasial Kota Banjarmasin.</p>
+                    </div>
+
+                    <div class="ov-stats">
+                        <div class="ov-stat reveal" style="--d:0.05s">
+                            <span class="ov-stat-label">Total Titik Gerai</span>
+                            <strong class="ov-stat-val mono" id="stGerai">0</strong>
+                            <span class="ov-stat-meta" id="stSplitMeta">Ritel modern dan warung</span>
+                        </div>
+                        <div class="ov-stat reveal" style="--d:0.11s">
+                            <span class="ov-stat-label">Buffer Ritel Modern</span>
+                            <strong class="ov-stat-val mono">500&thinsp;m</strong>
+                            <span class="ov-stat-meta">Alfamart, Indomaret, minimarket lokal</span>
+                        </div>
+                        <div class="ov-stat reveal" style="--d:0.17s">
+                            <span class="ov-stat-label">Buffer Warung</span>
+                            <strong class="ov-stat-val mono">300&thinsp;m</strong>
+                            <span class="ov-stat-meta">Warung dan toko kelontong tradisional</span>
+                        </div>
+                        <div class="ov-stat reveal" style="--d:0.23s">
+                            <span class="ov-stat-label">Wilayah Administratif</span>
+                            <strong class="ov-stat-val mono">5</strong>
+                            <span class="ov-stat-meta">Kecamatan &amp; 52 kelurahan</span>
+                        </div>
+                    </div>
+
+                    <div class="ov-features" id="metode">
+                        <article class="fcard reveal" style="--d:0.06s">
+                            <div class="fcard-ic ic-amber" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            </div>
+                            <h3>Pemetaan Sebaran Gerai</h3>
+                            <p>Visualisasi titik lokasi Alfamart, Indomaret, minimarket alternatif, dan warung tradisional dengan filter kategori, pencarian cepat, serta tautan langsung ke Google Maps.</p>
+                        </article>
+                        <article class="fcard reveal" style="--d:0.13s">
+                            <div class="fcard-ic ic-teal" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+                            </div>
+                            <h3>Analisis Zona Jangkauan</h3>
+                            <p>Lapisan buffer 500 m untuk minimarket modern dan 300 m untuk warung tradisional dapat dinyalakan terpisah untuk membaca kepadatan dan area tumpang tindih layanan.</p>
+                        </article>
+                        <article class="fcard reveal" style="--d:0.20s">
+                            <div class="fcard-ic ic-blue" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                            </div>
+                            <h3>Zonasi &amp; Sorotan Kecamatan</h3>
+                            <p>Klik wilayah kecamatan untuk mengaktifkan mode spotlight, memfokuskan daftar gerai beserta proporsi ritel modern vs. warung, dan menampilkan batas kelurahan.</p>
+                        </article>
+                    </div>
+
+                    <div class="cta-banner reveal" style="--d:0.1s">
+                        <div class="cta-banner-copy">
+                            <h3>Siap menjelajahi peta ritel Banjarmasin?</h3>
+                            <p>Buka kanvas peta interaktif untuk menyaring kategori gerai, menyalakan zona buffer, dan membandingkan sebaran antar kecamatan.</p>
+                        </div>
+                        <button class="btn-primary enter" type="button">
+                            <span>Mulai Eksplorasi</span>
+                            <svg class="ic btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </button>
+                    </div>
+
+                    <footer class="ov-foot reveal" style="--d:0.12s">
+                        <div class="ov-foot-text">
+                            <span>ZonaGerai · Proyek Geoinformatika Universitas Lambung Mangkurat</span>
+                            <span class="ov-foot-meta">Dibangun dengan QGIS &amp; Leaflet</span>
+                        </div>
+                        <span class="ov-foot-coord mono">3.319° S · 114.590° E · Banjarmasin</span>
+                    </footer>
+                </section>
+            </main>
+        </div>
+
+        <aside id="rpanel" aria-label="Panel eksplorasi peta">
+            <div class="dock-top">
+                <div class="dock-brand-row">
+                    <div class="dock-brand-wrap">
+                        <div class="brand-lockup">
+                            <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5" opacity="0.55"/>
+                                <circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="1.5"/>
+                                <circle cx="12" cy="12" r="2.25" fill="var(--accent)"/>
+                            </svg>
+                            <span class="dock-brand">ZonaGerai</span>
+                        </div>
+                        <div class="dock-sub">Kota Banjarmasin · Ritel &amp; warung</div>
+                    </div>
+                    <button class="dock-min" id="btnCollapseDock" type="button" aria-label="Sembunyikan panel" title="Sembunyikan panel">
+                        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+                    </button>
+                </div>
+                <nav class="segbar" role="tablist" aria-label="Menu panel">
+                    <button class="segtab active" type="button" role="tab" aria-selected="true" data-tab="jelajah">
+                        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                        <span>Jelajah</span>
+                    </button>
+                    <button class="segtab" type="button" role="tab" aria-selected="false" data-tab="layer">
+                        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                        <span>Layer</span>
+                    </button>
+                    <button class="segtab" type="button" role="tab" aria-selected="false" data-tab="tentang">
+                        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                        <span>Info</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="rview active" data-view="jelajah">
+                <div class="rp-wilbar">
+                    <span id="rpWilTitle">Seluruh Kota Banjarmasin</span>
+                    <button class="rp-reset" id="rpResetWil" type="button">Reset</button>
+                </div>
+                <div class="rp-pad">
+                    <div class="rp-search-wrap">
+                        <svg class="ic rp-search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input class="rp-search" id="sbq" type="search" placeholder="Cari gerai atau kecamatan" autocomplete="off">
+                    </div>
+                    <label class="rp-wil" for="wilSelect">
+                        <span>Kecamatan</span>
+                        <select id="wilSelect"><option value="">Seluruh Kota Banjarmasin</option></select>
+                    </label>
+                    <div class="rp-chips" id="jenisChips" role="group" aria-label="Filter kategori gerai">
+                        <button class="rp-chip active" type="button" data-jenis="">Semua</button>
+                        <button class="rp-chip" type="button" data-jenis="WARUNG">Warung</button>
+                        <button class="rp-chip" type="button" data-jenis="ALFAMART">Alfamart</button>
+                        <button class="rp-chip" type="button" data-jenis="INDOMARET">Indomaret</button>
+                        <button class="rp-chip" type="button" data-jenis="MINIMARKET">Minimarket</button>
+                    </div>
+                    <div class="rp-stats">
+                        <button class="rp-stat-box st-warung" type="button" data-stat-jenis="WARUNG">
+                            <span class="rp-stat-head"><span class="cat-dot is-warung"></span><small>Warung</small></span>
+                            <b class="mono" id="cntWarung">0</b>
+                        </button>
+                        <button class="rp-stat-box st-alfa" type="button" data-stat-jenis="ALFAMART">
+                            <span class="rp-stat-head"><span class="cat-dot is-alfa"></span><small>Alfamart</small></span>
+                            <b class="mono" id="cntAlfa">0</b>
+                        </button>
+                        <button class="rp-stat-box st-indo" type="button" data-stat-jenis="INDOMARET">
+                            <span class="rp-stat-head"><span class="cat-dot is-indo"></span><small>Indomaret</small></span>
+                            <b class="mono" id="cntIndo">0</b>
+                        </button>
+                        <button class="rp-stat-box st-mini" type="button" data-stat-jenis="MINIMARKET">
+                            <span class="rp-stat-head"><span class="cat-dot is-mini"></span><small>Minimarket alt.</small></span>
+                            <b class="mono" id="cntMini">0</b>
+                        </button>
+                    </div>
+                    <div class="rp-mix">
+                        <div class="rp-mix-bar" id="rpMixBar" aria-hidden="true"></div>
+                        <div class="rp-mix-meta">
+                            <span id="rpMixWarung">Warung 0%</span>
+                            <span id="rpMixModern">Ritel modern 0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="rp-scroll">
+                    <div class="rp-sec-row">
+                        <div class="rp-sec-title" id="kpMeta">Daftar gerai</div>
+                        <span class="rp-sec-count mono" id="kpCount">0</span>
+                    </div>
+                    <div id="kpList"></div>
+                </div>
+            </div>
+
+            <div class="rview" data-view="layer">
+                <div class="rp-scroll">
+                    <div class="ly-card">
+                        <div class="leg-grp">Titik gerai</div>
+                        <label class="ly-row"><span class="ly-lbl"><img class="ly-dot ly-logo" src="markers/logo_warung.jpg" alt="">Titik warung tradisional</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Tititk_Warung_10"></label>
+                        <label class="ly-row"><span class="ly-lbl"><img class="ly-dot ly-logo" src="markers/logo_alfamart.png" alt="">Titik Alfamart</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Titik_Alfamart_13"></label>
+                        <label class="ly-row"><span class="ly-lbl"><img class="ly-dot ly-logo" src="markers/logo_indomaret.png" alt="">Titik Indomaret</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Titik_Indomaret_12"></label>
+                        <label class="ly-row"><span class="ly-lbl"><img class="ly-dot ly-logo" src="markers/logo_minimarket.png" alt="">Minimarket alternatif</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Titik_Minimarket_Alternatif_11"></label>
+                    </div>
+                    <div class="ly-card">
+                        <div class="leg-grp">Zona jangkauan (buffer)</div>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-buf-warung"></span>Buffer warung 300 m</span><input class="sw-tog" type="checkbox" data-layer="layer_Buffer_Warung_300m_6"></label>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-buf-alfa"></span>Buffer Alfamart 500 m</span><input class="sw-tog" type="checkbox" data-layer="layer_Buffer_Alfamart_500m_9"></label>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-buf-indo"></span>Buffer Indomaret 500 m</span><input class="sw-tog" type="checkbox" data-layer="layer_Buffer_Indomaret_500m_8"></label>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-buf-mini"></span>Buffer minimarket alt. 500 m</span><input class="sw-tog" type="checkbox" data-layer="layer_Buffer_Minimarket_Alternatif_500m_7"></label>
+                    </div>
+                    <div class="ly-card">
+                        <div class="leg-grp">Batas administrasi</div>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-kec"></span>Batas kecamatan</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Administrasi_Kecamatan_Banjarmasin_5"></label>
+                        <label class="ly-row"><span class="ly-lbl"><span class="ly-dot sw-kel"></span>Warna &amp; batas kelurahan</span><input class="sw-tog" type="checkbox" checked data-layer="layer_Kelurahan_Banjarmasin"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rview" data-view="tentang">
+                <div class="rp-scroll">
+                    <div class="info-card">
+                        <h3>Tentang ZonaGerai</h3>
+                        <p>WebGIS pemetaan sebaran dan analisis zona layanan ritel modern (Alfamart, Indomaret, dan minimarket alternatif dengan buffer 500 m) serta warung tradisional (buffer 300 m) di lima kecamatan Kota Banjarmasin.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>Panduan navigasi</h3>
+                        <p>Klik wilayah kecamatan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur warna kelurahan.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>Sumber proyek</h3>
+                        <p>Proyek Geoinformatika Universitas Lambung Mangkurat, disusun dengan QGIS dan Leaflet.</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <button id="openDock" type="button" aria-label="Buka panel ZonaGerai">
+            <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>
+            <span>ZonaGerai</span>
+        </button>
+
+        <div id="toppills" role="toolbar" aria-label="Kontrol peta">
+            <button id="btnResetMap" type="button" title="Reset tampilan peta">
+                <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>Reset</span>
+            </button>
+            <span class="tp-div" aria-hidden="true"></span>
+            <button id="btnThemeMap" type="button" aria-label="Ganti tema" title="Ganti tema">
+                <svg class="ic ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <svg class="ic ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </button>
+        </div>
+
+        <section id="legendbox" aria-label="Legenda peta">
+            <button class="lg-head" id="lgToggle" type="button" aria-expanded="true">
+                <span class="lg-title">
+                    <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                    <span>Legenda</span>
+                </span>
+                <svg class="ic lg-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="lg-body">
+                <div class="leg-grp">Titik gerai</div>
+                <div class="leg-row"><img class="sw img" src="markers/logo_warung.jpg" alt="">Warung tradisional</div>
+                <div class="leg-row"><img class="sw img" src="markers/logo_alfamart.png" alt="">Alfamart</div>
+                <div class="leg-row"><img class="sw img" src="markers/logo_indomaret.png" alt="">Indomaret</div>
+                <div class="leg-row"><img class="sw img" src="markers/logo_minimarket.png" alt="">Minimarket alternatif</div>
+
+                <div class="leg-grp">Zona jangkauan (buffer)</div>
+                <div class="leg-row"><span class="sw sw-buf-warung"></span>Warung <span class="mono leg-rad">300&thinsp;m</span></div>
+                <div class="leg-row"><span class="sw sw-buf-alfa"></span>Alfamart <span class="mono leg-rad">500&thinsp;m</span></div>
+                <div class="leg-row"><span class="sw sw-buf-indo"></span>Indomaret <span class="mono leg-rad">500&thinsp;m</span></div>
+                <div class="leg-row"><span class="sw sw-buf-mini"></span>Minimarket alt. <span class="mono leg-rad">500&thinsp;m</span></div>
+
+                <div class="leg-grp">Batas wilayah</div>
+                <div class="leg-row"><span class="sw sw-kec"></span>Batas kecamatan</div>
+                <div class="leg-row"><span class="sw sw-kel"></span>Wilayah kelurahan</div>
+            </div>
+        </section>
+
+        <div id="map"></div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/Kelurahan_Banjarmasin_Selatan_0.js"></script>
+        <script src="data/Kelurahan_Banjarmasin_Timur_1.js"></script>
+        <script src="data/Kelurahan_Banjarmasin_Tengah_2.js"></script>
+        <script src="data/Kelurahan_Banjarmasin_Barat_3.js"></script>
+        <script src="data/Kelurahan_Banjarmasin_Utara_4.js"></script>
+        <script src="data/Administrasi_Kecamatan_Banjarmasin_5.js"></script>
+        <script src="data/Buffer_Warung_300m_6.js"></script>
+        <script src="data/Buffer_Minimarket_Alternatif_500m_7.js"></script>
+        <script src="data/Buffer_Indomaret_500m_8.js"></script>
+        <script src="data/Buffer_Alfamart_500m_9.js"></script>
+        <script src="data/Tititk_Warung_10.js"></script>
+        <script src="data/Titik_Minimarket_Alternatif_11.js"></script>
+        <script src="data/Titik_Indomaret_12.js"></script>
+        <script src="data/Titik_Alfamart_13.js"></script>
+        <script>
+        var DEFAULT_BOUNDS = [[-3.386, 114.520], [-3.264, 114.664]];
+        var map = L.map('map', {
+            zoomControl: false,
+            preferCanvas: true,
+            maxZoom: 28,
+            minZoom: 11,
+            zoomSnap: 0.25,
+            zoomDelta: 0.5,
+            wheelPxPerZoomLevel: 90,
+            zoomAnimationThreshold: 4,
+            maxBounds: [[-3.48, 114.42], [-3.18, 114.76]],
+            maxBoundsViscosity: 0.8
+        });
+
+        function getDefaultFitOpts() {
+            var wide = window.innerWidth > 760;
+            return {
+                paddingTopLeft: [28, 32],
+                paddingBottomRight: [wide ? 276 : 24, 40]
+            };
+        }
+        function fitDefaultView(animate) {
+            var opts = getDefaultFitOpts();
+            var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
+                opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
+                opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
+            ));
+            map.setMinZoom(Math.max(11, z - 0.5));
+            if (animate) {
+                opts.duration = 0.65;
+                map.flyToBounds(DEFAULT_BOUNDS, opts);
+            } else {
+                map.fitBounds(DEFAULT_BOUNDS, opts);
+            }
+        }
+        fitDefaultView(false);
+
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank" rel="noopener noreferrer">qgis2web</a> &middot; <a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a> &middot; <a href="https://qgis.org" target="_blank" rel="noopener noreferrer">QGIS</a>');
+        var zoomControl = L.control.zoom({ position: 'topleft' }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+
+        function isLightTheme() {
+            return document.documentElement.getAttribute('data-theme') !== 'dark';
+        }
+
+        /* 1. Bayangan siluet 3D basemap Kecamatan (persis efek berbayang BoerneoFiree) */
+        function style_basemap_bjm_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_basemap_bjm',
+                stroke: true,
+                color: light ? 'rgba(92,74,58,0.28)' : 'rgba(245,158,11,0.28)',
+                weight: 1.2,
+                fill: true,
+                fillOpacity: light ? 0.28 : 0.78,
+                fillColor: light ? '#6b5746' : '#26211c',
+                smoothFactor: 2.2,
+                interactive: false
+            };
+        }
+        map.createPane('pane_basemap_bjm');
+        map.getPane('pane_basemap_bjm').style.zIndex = 398;
+        map.getPane('pane_basemap_bjm').style.pointerEvents = 'none';
+        var renderer_basemap_bjm = L.canvas({ pane: 'pane_basemap_bjm', padding: 0.5 });
+        var layer_basemap_bjm = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
+            attribution: '',
+            interactive: false,
+            renderer: renderer_basemap_bjm,
+            pane: 'pane_basemap_bjm',
+            style: style_basemap_bjm_0
+        });
+        map.addLayer(layer_basemap_bjm);
+
+        /* 2. Alas permukaan basemap Batas Kecamatan (di atas bayangan, di bawah warna 52 kelurahan) */
+        function style_basemap_surface_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_basemap_surface',
+                stroke: false,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: light ? '#ffffff' : '#1b1e25',
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        map.createPane('pane_basemap_surface');
+        map.getPane('pane_basemap_surface').style.zIndex = 399;
+        map.getPane('pane_basemap_surface').style.pointerEvents = 'none';
+        var renderer_basemap_surface = L.canvas({ pane: 'pane_basemap_surface', padding: 0.5 });
+        var layer_basemap_surface = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
+            attribution: '',
+            interactive: false,
+            renderer: renderer_basemap_surface,
+            pane: 'pane_basemap_surface',
+            style: style_basemap_surface_0
+        });
+        map.addLayer(layer_basemap_surface);
+
+        /* Palet warna eksak 52 Kelurahan dari Peta Tematik (Proyek UAS.qgz) */
+        var KEL_PALETTE = {
+            /* Banjarmasin Barat */
+            'Basirih': 'rgb(70,153,144)',
+            'Belitung Selatan': 'rgb(220,190,255)',
+            'Belitung Utara': 'rgb(154,99,36)',
+            'Kuin Cerucuk': 'rgb(255,250,200)',
+            'Kuin Selatan': 'rgb(128,0,0)',
+            'Pelambuan': 'rgb(170,255,195)',
+            'Telaga Biru': 'rgb(128,128,0)',
+            'Telawang': 'rgb(255,216,177)',
+            'Teluk Tiram': 'rgb(0,0,117)',
+            /* Banjarmasin Selatan */
+            'Basirih Selatan': 'rgb(255,140,0)',
+            'Kelayan Barat': 'rgb(46,139,87)',
+            'Pemurus Dalam': 'rgb(138,43,226)',
+            'Tanjung Pagar': 'rgb(50,205,50)',
+            'Kelayan Dalam': 'rgb(218,112,214)',
+            'Kelayan Selatan': 'rgb(32,178,170)',
+            'Kelayan Tengah': 'rgb(205,92,92)',
+            'Kelayan Timur': 'rgb(100,149,237)',
+            'Mantuil': 'rgb(154,205,50)',
+            'Murung Raya': 'rgb(255,20,147)',
+            'Pekauman': 'rgb(0,206,209)',
+            'Pemurus Baru': 'rgb(210,105,30)',
+            /* Banjarmasin Tengah */
+            'Antasan Besar': 'rgb(255,111,97)',
+            'Gadang': 'rgb(107,91,149)',
+            'Sungai Baru': 'rgb(69,184,172)',
+            'Teluk Dalam': 'rgb(239,192,80)',
+            'Kelayan Luar': 'rgb(146,168,209)',
+            'Kertak Baru Ilir': 'rgb(136,176,75)',
+            'Kertak Baru Ulu': 'rgb(247,202,201)',
+            'Mawar': 'rgb(149,82,81)',
+            'Melayu': 'rgb(181,101,167)',
+            'Pasar Lama': 'rgb(0,155,119)',
+            'Pekapuran Laut': 'rgb(221,65,36)',
+            'Seberang Mesjid': 'rgb(214,80,118)',
+            /* Banjarmasin Timur */
+            'Banua Anyar': 'rgb(91,94,166)',
+            'Karang Mekar': 'rgb(155,35,53)',
+            'Kebun Bunga': 'rgb(223,207,190)',
+            'Kuripan': 'rgb(85,180,176)',
+            'Pekapuran Raya': 'rgb(225,93,68)',
+            'Pemurus Luar': 'rgb(127,205,205)',
+            'Pengambangan': 'rgb(188,36,60)',
+            'Sungai Bilu': 'rgb(195,68,122)',
+            'Sungai Lulut': 'rgb(152,180,212)',
+            /* Banjarmasin Utara */
+            'Alalak Selatan': 'rgb(230,25,75)',
+            'Alalak Tengah': 'rgb(60,180,75)',
+            'Alalak Utara': 'rgb(255,225,25)',
+            'Antasan Kecil Timur': 'rgb(67,99,216)',
+            'Kuin Utara': 'rgb(245,130,49)',
+            'Pangeran': 'rgb(145,30,180)',
+            'Sungai Andai': 'rgb(66,212,244)',
+            'Sungai Jingah': 'rgb(240,50,230)',
+            'Sungai Miai': 'rgb(191,239,69)',
+            'Surgi Mufti': 'rgb(250,190,212)'
+        };
+
+        /* Layer 52 Kelurahan berwarna persis Peta Tematik (Canvas renderer, default ON) */
+        function style_Kelurahan_Banjarmasin_0(feature) {
+            var light = isLightTheme();
+            var kel = (feature && feature.properties && feature.properties.kel_desa) ? String(feature.properties.kel_desa) : '';
+            var col = KEL_PALETTE[kel] || '#cbd5e1';
+            return {
+                pane: 'pane_Kelurahan_Banjarmasin',
+                opacity: light ? 0.55 : 0.32,
+                color: light ? '#232323' : 'rgba(255,255,255,0.45)',
+                dashArray: '',
+                weight: 0.75,
+                fill: true,
+                fillOpacity: light ? 0.42 : 0.36,
+                fillColor: col,
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        map.createPane('pane_Kelurahan_Banjarmasin');
+        map.getPane('pane_Kelurahan_Banjarmasin').style.zIndex = 400;
+        map.getPane('pane_Kelurahan_Banjarmasin').style.pointerEvents = 'none';
+        var renderer_kel = L.canvas({ pane: 'pane_Kelurahan_Banjarmasin', padding: 0.5 });
+        var KELURAHAN_DATA = [
+            json_Kelurahan_Banjarmasin_Selatan_0,
+            json_Kelurahan_Banjarmasin_Timur_1,
+            json_Kelurahan_Banjarmasin_Tengah_2,
+            json_Kelurahan_Banjarmasin_Barat_3,
+            json_Kelurahan_Banjarmasin_Utara_4
+        ];
+        var KELURAHAN_LAYERS = KELURAHAN_DATA.map(function (data) {
+            return new L.geoJson(data, {
+                attribution: '',
+                interactive: false,
+                renderer: renderer_kel,
+                pane: 'pane_Kelurahan_Banjarmasin',
+                style: style_Kelurahan_Banjarmasin_0
+            });
+        });
+        var layer_Kelurahan_Banjarmasin = L.layerGroup(KELURAHAN_LAYERS);
+        map.addLayer(layer_Kelurahan_Banjarmasin);
+
+        /* Layer Kecamatan interaktif — garis batas merah (#e31a1c) persis Peta Tematik */
+        var selectedKec = null;
+        var hoveredKec = null;
+        var KEC_PALETTE = {
+            light: {
+                'Banjarmasin Utara': '#e5decb',
+                'Banjarmasin Barat': '#dce2d5',
+                'Banjarmasin Tengah': '#e9ded3',
+                'Banjarmasin Timur': '#dfe2df',
+                'Banjarmasin Selatan': '#e3dbe0',
+                '_default': '#e4ddd1'
+            },
+            dark: {
+                'Banjarmasin Utara': '#272520',
+                'Banjarmasin Barat': '#222723',
+                'Banjarmasin Tengah': '#2b2520',
+                'Banjarmasin Timur': '#232627',
+                'Banjarmasin Selatan': '#282428',
+                '_default': '#252320'
+            }
+        };
+
+        function applyKecHighlight(layer) {
+            if (!layer) return;
+            layer.setStyle({
+                color: 'transparent',
+                weight: 0,
+                opacity: 0,
+                fillOpacity: 0.01
+            });
+            if (layer.bringToFront) layer.bringToFront();
+        }
+        function applyKecHover(layer) {
+            if (!layer || layer === selectedKec) return;
+            var light = isLightTheme();
+            layer.setStyle({
+                color: light ? '#e31a1c' : '#ff4d4f',
+                weight: 2.6,
+                opacity: 1,
+                fillColor: '#ffffff',
+                fillOpacity: light ? 0.14 : 0.08
+            });
+            if (layer.bringToFront) layer.bringToFront();
+            if (selectedKec && selectedKec.bringToFront) selectedKec.bringToFront();
+        }
+        function pop_Administrasi_Kecamatan_Banjarmasin_5(feature, layer) {
+            var nama = feature.properties && feature.properties['kecamata'] ? String(feature.properties['kecamata']) : '';
+            layer.on('mouseover', function () {
+                hoveredKec = layer;
+                applyKecHover(layer);
+            });
+            layer.on('mouseout', function () {
+                if (hoveredKec === layer) hoveredKec = null;
+                if (layer !== selectedKec && typeof window._refreshKecStyle === 'function') window._refreshKecStyle();
+            });
+            layer.on('click', function (e) {
+                L.DomEvent.stopPropagation(e);
+                if (typeof window._onSelectKec === 'function') window._onSelectKec(feature, layer);
+            });
+            if (nama) layer.bindTooltip('Kec. ' + nama, { sticky: true, direction: 'top', offset: [0, -8], className: 'kab-tip' });
+        }
+        function style_Administrasi_Kecamatan_Banjarmasin_5_0(feature) {
+            var light = isLightTheme();
+            var hasKel = map.hasLayer(layer_Kelurahan_Banjarmasin);
+            var pal = light ? KEC_PALETTE.light : KEC_PALETTE.dark;
+            var name = String(feature.properties['kecamata']);
+            return {
+                pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5',
+                opacity: light ? 0.92 : 0.88,
+                color: light ? '#e31a1c' : '#f87171',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 1.75,
+                fill: true,
+                fillOpacity: hasKel ? 0.01 : (light ? 0.85 : 0.78),
+                fillColor: pal[name] || pal['_default'],
+                smoothFactor: 1.8,
+                interactive: true
+            };
+        }
+        map.createPane('pane_Administrasi_Kecamatan_Banjarmasin_5');
+        map.getPane('pane_Administrasi_Kecamatan_Banjarmasin_5').style.zIndex = 402;
+        var renderer_kec = L.canvas({ pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5', padding: 0.5 });
+        var layer_Administrasi_Kecamatan_Banjarmasin_5 = new L.geoJson(json_Administrasi_Kecamatan_Banjarmasin_5, {
+            attribution: '',
+            interactive: true,
+            renderer: renderer_kec,
+            pane: 'pane_Administrasi_Kecamatan_Banjarmasin_5',
+            onEachFeature: pop_Administrasi_Kecamatan_Banjarmasin_5,
+            style: style_Administrasi_Kecamatan_Banjarmasin_5_0
+        });
+        bounds_group.addLayer(layer_Administrasi_Kecamatan_Banjarmasin_5);
+        map.addLayer(layer_Administrasi_Kecamatan_Banjarmasin_5);
+
+        /* Layer Buffer Jangkauan — warna persis Peta Tematik (Proyek UAS.qgz, alpha 0.25) */
+        function createBufferLayer(jsonData, paneName, zIdx, styleFn) {
+            map.createPane(paneName);
+            var pane = map.getPane(paneName);
+            pane.style.zIndex = zIdx;
+            pane.style.pointerEvents = 'none';
+            var renderer = L.canvas({ pane: paneName, padding: 0.5 });
+            return new L.geoJson(jsonData, {
+                attribution: '',
+                interactive: false,
+                renderer: renderer,
+                pane: paneName,
+                style: styleFn
+            });
+        }
+
+        function style_Buffer_Alfamart_500m_9_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_Buffer_Alfamart_500m_9',
+                opacity: light ? 0.55 : 0.65,
+                color: light ? '#232323' : '#ef4444',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 1.1,
+                fill: true,
+                fillOpacity: 0.25,
+                fillColor: 'rgb(214,40,40)',
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        var layer_Buffer_Alfamart_500m_9 = createBufferLayer(json_Buffer_Alfamart_500m_9, 'pane_Buffer_Alfamart_500m_9', 403, style_Buffer_Alfamart_500m_9_0);
+
+        function style_Buffer_Indomaret_500m_8_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_Buffer_Indomaret_500m_8',
+                opacity: light ? 0.55 : 0.65,
+                color: light ? '#232323' : '#38bdf8',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 1.1,
+                fill: true,
+                fillOpacity: 0.25,
+                fillColor: 'rgb(0,119,182)',
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        var layer_Buffer_Indomaret_500m_8 = createBufferLayer(json_Buffer_Indomaret_500m_8, 'pane_Buffer_Indomaret_500m_8', 404, style_Buffer_Indomaret_500m_8_0);
+
+        function style_Buffer_Minimarket_Alternatif_500m_7_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_Buffer_Minimarket_Alternatif_500m_7',
+                opacity: light ? 0.55 : 0.65,
+                color: light ? '#232323' : '#2dd4bf',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 1.1,
+                fill: true,
+                fillOpacity: 0.25,
+                fillColor: 'rgb(42,157,143)',
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        var layer_Buffer_Minimarket_Alternatif_500m_7 = createBufferLayer(json_Buffer_Minimarket_Alternatif_500m_7, 'pane_Buffer_Minimarket_Alternatif_500m_7', 405, style_Buffer_Minimarket_Alternatif_500m_7_0);
+
+        function style_Buffer_Warung_300m_6_0() {
+            var light = isLightTheme();
+            return {
+                pane: 'pane_Buffer_Warung_300m_6',
+                opacity: light ? 0.55 : 0.65,
+                color: light ? '#232323' : '#c47b3b',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 1.1,
+                fill: true,
+                fillOpacity: 0.25,
+                fillColor: 'rgb(141,85,36)',
+                smoothFactor: 2.0,
+                interactive: false
+            };
+        }
+        var layer_Buffer_Warung_300m_6 = createBufferLayer(json_Buffer_Warung_300m_6, 'pane_Buffer_Warung_300m_6', 406, style_Buffer_Warung_300m_6_0);
+
+        /* Pane Spotlight Mask & Border */
+        map.createPane('pane_kabMask');
+        map.getPane('pane_kabMask').style.zIndex = 408;
+        map.getPane('pane_kabMask').style.pointerEvents = 'none';
+        map.getPane('pane_kabMask').classList.add('kab-mask-pane');
+        var renderer_kabMask = L.canvas({ pane: 'pane_kabMask', padding: 0.5 });
+
+        map.createPane('pane_kabBorder');
+        map.getPane('pane_kabBorder').style.zIndex = 409;
+        map.getPane('pane_kabBorder').style.pointerEvents = 'none';
+        map.getPane('pane_kabBorder').classList.add('kab-border-pane');
+        var renderer_kabBorder = L.canvas({ pane: 'pane_kabBorder', padding: 0.5 });
+
+        /* Logo asli Peta Tematik (scaling via CSS variable --mk-sz tanpa loop 359x setIcon) */
+        var _geraiIconCache = {};
+        function getGeraiIconSize() {
+            var z = map.getZoom();
+            return Math.max(15, Math.min(32, Math.round(15 + (z - 12) * 2.7)));
+        }
+        function getGeraiIcon(url, isWide) {
+            var key = url + (isWide ? '_w' : '_s');
+            if (!_geraiIconCache[key]) {
+                _geraiIconCache[key] = L.icon({
+                    iconUrl: url,
+                    iconSize: isWide ? [28, 16] : [20, 20],
+                    iconAnchor: isWide ? [14, 8] : [10, 10],
+                    popupAnchor: [0, -12],
+                    className: 'zg-marker-icon' + (isWide ? ' zg-marker-wide' : '')
+                });
+            }
+            return _geraiIconCache[key];
+        }
+        var _lastGeraiSz = -1;
+        function syncMarkerSizeVar() {
+            var sz = getGeraiIconSize();
+            if (Math.abs(sz - _lastGeraiSz) < 2 && _lastGeraiSz !== -1) return;
+            _lastGeraiSz = sz;
+            var mapEl = document.getElementById('map');
+            if (mapEl) {
+                mapEl.style.setProperty('--mk-sz', sz + 'px');
+                mapEl.style.setProperty('--mk-half', (-sz / 2) + 'px');
+                var wSz = Math.round(sz * 1.48);
+                var hSz = Math.round(sz * 0.78);
+                mapEl.style.setProperty('--mk-w', wSz + 'px');
+                mapEl.style.setProperty('--mk-h', hSz + 'px');
+                mapEl.style.setProperty('--mk-whalf', (-wSz / 2) + 'px');
+                mapEl.style.setProperty('--mk-hhalf', (-hSz / 2) + 'px');
+            }
+        }
+        syncMarkerSizeVar();
+        map.on('zoomend', syncMarkerSizeVar);
+
+        function escHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        var POP_ICONS = {
+            pin: '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+            radius: '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>',
+            coord: '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>',
+            ext: '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>'
+        };
+        function buildGeraiPopup(feature, layer, cfg) {
+            var p = (feature && feature.properties) || {};
+            var ll = layer.getLatLng();
+            var lat = ll.lat.toFixed(6), lng = ll.lng.toFixed(6);
+            var gmapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+            var nama = p.NAMA ? escHtml(p.NAMA) : cfg.label;
+            var kec = p.KECAMATAN ? escHtml(p.KECAMATAN) : 'Kota Banjarmasin';
+            var html = '<div class="zg-pop">';
+            html += '<div class="zg-pop-head">';
+            html += '<span class="kp-badge ' + cfg.cls + '"><span class="cat-dot is-' + cfg.dot + '"></span>' + cfg.label + '</span>';
+            html += '<div class="zg-pop-title">' + nama + '</div>';
+            html += '</div><div class="zg-pop-body">';
+            html += '<div class="zg-pop-rows">';
+            html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>Kecamatan ' + kec + ', Kota Banjarmasin</span></div>';
+            html += '<div class="zg-pop-row">' + POP_ICONS.radius + '<span>Zona layanan <strong class="mono">' + cfg.radius + '</strong></span></div>';
+            html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
+            html += '</div>';
+            html += '<div class="zg-pop-actions"><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
+            html += '</div></div>';
+            return html;
+        }
+        function createGeraiLayer(jsonData, paneName, zIdx, cfg) {
+            map.createPane(paneName);
+            map.getPane(paneName).style.zIndex = zIdx;
+            var lyr = new L.geoJson(jsonData, {
+                attribution: '',
+                interactive: true,
+                pane: paneName,
+                onEachFeature: function (feature, layer) {
+                    layer.on('click', function (e) {
+                        L.DomEvent.stopPropagation(e);
+                        map.flyTo(layer.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 });
+                    });
+                    layer.bindPopup(function () {
+                        return buildGeraiPopup(feature, layer, cfg);
+                    }, { maxWidth: 300, minWidth: 272, maxHeight: 420 });
+                },
+                pointToLayer: function (feature, latlng) {
+                    return L.marker(latlng, {
+                        pane: paneName,
+                        icon: getGeraiIcon(cfg.icon, cfg.wide),
+                        interactive: true
+                    });
+                }
+            });
+            bounds_group.addLayer(lyr);
+            map.addLayer(lyr);
+            return lyr;
+        }
+
+        var layer_Tititk_Warung_10 = createGeraiLayer(json_Tititk_Warung_10, 'pane_Tititk_Warung_10', 410, {
+            cls: 'warung', dot: 'warung', label: 'Warung tradisional', radius: '300\u2009m', icon: 'markers/logo_warung.jpg', wide: false
+        });
+        var layer_Titik_Minimarket_Alternatif_11 = createGeraiLayer(json_Titik_Minimarket_Alternatif_11, 'pane_Titik_Minimarket_Alternatif_11', 411, {
+            cls: 'minimarket', dot: 'mini', label: 'Minimarket alternatif', radius: '500\u2009m', icon: 'markers/logo_minimarket.png', wide: false
+        });
+        var layer_Titik_Indomaret_12 = createGeraiLayer(json_Titik_Indomaret_12, 'pane_Titik_Indomaret_12', 412, {
+            cls: 'indomaret', dot: 'indo', label: 'Indomaret', radius: '500\u2009m', icon: 'markers/logo_indomaret.png', wide: true
+        });
+        var layer_Titik_Alfamart_13 = createGeraiLayer(json_Titik_Alfamart_13, 'pane_Titik_Alfamart_13', 413, {
+            cls: 'alfamart', dot: 'alfa', label: 'Alfamart', radius: '500\u2009m', icon: 'markers/logo_alfamart.png', wide: true
+        });
+        </script>
+        <script src="./custom_code/custom.js"></script>
+    </body>
+</html>

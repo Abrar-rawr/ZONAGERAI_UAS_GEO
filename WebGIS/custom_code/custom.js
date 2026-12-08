@@ -1,0 +1,840 @@
+/* ZonaGerai Interactive UI, Live GeoJSON Preview, Animations & Optimized Map Controller */
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var refresh = function () { setTimeout(function () { map.invalidateSize(); }, 280); };
+
+    var root = document.documentElement;
+    var themeBtn = $('themeToggle');
+    var mapThemeBtn = $('btnThemeMap');
+
+    window.addEventListener('resize', function () {
+        if (!document.body.classList.contains('in-map')) return;
+        var opts = getDefaultFitOpts();
+        var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
+            opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
+            opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
+        ));
+        map.setMinZoom(Math.max(11, z - 0.5));
+    });
+
+    function updateBufferStyles() {
+        if (map.hasLayer(layer_Buffer_Alfamart_500m_9)) layer_Buffer_Alfamart_500m_9.setStyle(style_Buffer_Alfamart_500m_9_0);
+        if (map.hasLayer(layer_Buffer_Indomaret_500m_8)) layer_Buffer_Indomaret_500m_8.setStyle(style_Buffer_Indomaret_500m_8_0);
+        if (map.hasLayer(layer_Buffer_Minimarket_Alternatif_500m_7)) layer_Buffer_Minimarket_Alternatif_500m_7.setStyle(style_Buffer_Minimarket_Alternatif_500m_7_0);
+        if (map.hasLayer(layer_Buffer_Warung_300m_6)) layer_Buffer_Warung_300m_6.setStyle(style_Buffer_Warung_300m_6_0);
+    }
+
+    function updateKelurahanStyles() {
+        if (typeof KELURAHAN_LAYERS === 'undefined' || !map.hasLayer(layer_Kelurahan_Banjarmasin)) return;
+        KELURAHAN_LAYERS.forEach(function (l) {
+            if (l && l.setStyle) l.setStyle(style_Kelurahan_Banjarmasin_0);
+        });
+    }
+
+    /* Spotlight mask & border Kecamatan terpilih (Canvas renderer) */
+    var kecMaskLayer = null;
+    var kecBorderLayer = null;
+    function updateKecSpotlight() {
+        if (kecMaskLayer) { map.removeLayer(kecMaskLayer); kecMaskLayer = null; }
+        if (kecBorderLayer) { map.removeLayer(kecBorderLayer); kecBorderLayer = null; }
+        if (!selectedKec || !selectedKec.feature || !selectedKec.feature.geometry) return;
+        var light = isLightTheme();
+        var geom = selectedKec.feature.geometry;
+        var holes = [];
+        if (geom.type === 'Polygon') {
+            holes.push(geom.coordinates[0]);
+        } else if (geom.type === 'MultiPolygon') {
+            geom.coordinates.forEach(function (poly) { holes.push(poly[0]); });
+        }
+        var worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
+        var maskGeo = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [worldRing].concat(holes) } };
+        kecMaskLayer = L.geoJSON(maskGeo, {
+            pane: 'pane_kabMask',
+            renderer: typeof renderer_kabMask !== 'undefined' ? renderer_kabMask : undefined,
+            interactive: false,
+            style: {
+                stroke: false,
+                fill: true,
+                fillColor: light ? '#ede7dc' : '#12110f',
+                fillOpacity: light ? 0.72 : 0.74,
+                fillRule: 'evenodd',
+                smoothFactor: 1.8
+            }
+        }).addTo(map);
+        kecBorderLayer = L.geoJSON(selectedKec.feature, {
+            pane: 'pane_kabBorder',
+            renderer: typeof renderer_kabBorder !== 'undefined' ? renderer_kabBorder : undefined,
+            interactive: false,
+            style: {
+                fill: false,
+                color: light ? '#b45309' : '#e08a2e',
+                weight: 2.2,
+                opacity: 0.96,
+                lineJoin: 'round',
+                lineCap: 'round',
+                smoothFactor: 1.8
+            }
+        }).addTo(map);
+    }
+
+    function kecStyle() {
+        layer_Administrasi_Kecamatan_Banjarmasin_5.setStyle(style_Administrasi_Kecamatan_Banjarmasin_5_0);
+        if (hoveredKec && hoveredKec !== selectedKec) applyKecHover(hoveredKec);
+        if (selectedKec) applyKecHighlight(selectedKec);
+        updateKecSpotlight();
+    }
+    window._refreshKecStyle = kecStyle;
+
+    /* ============================================================
+       INDEX GERAI & DATA UTILS
+       ============================================================ */
+    var sources = [
+        { layer: layer_Tititk_Warung_10, jenis: 'WARUNG', label: 'Warung', dot: 'warung' },
+        { layer: layer_Titik_Alfamart_13, jenis: 'ALFAMART', label: 'Alfamart', dot: 'alfa' },
+        { layer: layer_Titik_Indomaret_12, jenis: 'INDOMARET', label: 'Indomaret', dot: 'indo' },
+        { layer: layer_Titik_Minimarket_Alternatif_11, jenis: 'MINIMARKET', label: 'Minimarket alt.', dot: 'mini' }
+    ];
+    var ORDER = { WARUNG: 0, ALFAMART: 1, INDOMARET: 2, MINIMARKET: 3 };
+    var index = [];
+    sources.forEach(function (s) {
+        s.layer.eachLayer(function (m) {
+            var p = (m.feature && m.feature.properties) || {};
+            var nama = p.NAMA || '(tanpa nama)';
+            var kec = p.KECAMATAN || '';
+            index.push({
+                marker: m,
+                jenis: s.jenis,
+                label: s.label,
+                dot: s.dot,
+                kecamatan: kec,
+                title: nama,
+                text: [nama, kec, s.label, s.jenis].join(' ').toLowerCase()
+            });
+        });
+    });
+    index.sort(function (a, b) {
+        if (a.jenis !== b.jenis) return ORDER[a.jenis] - ORDER[b.jenis];
+        return a.title.localeCompare(b.title);
+    });
+
+    /* Point-in-polygon untuk filter gerai per kecamatan */
+    function ptInRing(x, y, ring) {
+        var inside = false;
+        for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            var xi = ring[i][0], yi = ring[i][1];
+            var xj = ring[j][0], yj = ring[j][1];
+            if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+    }
+    function ptInPoly(x, y, poly) {
+        if (!ptInRing(x, y, poly[0])) return false;
+        for (var i = 1; i < poly.length; i++) if (ptInRing(x, y, poly[i])) return false;
+        return true;
+    }
+    function ptInGeom(x, y, geom) {
+        if (!geom) return false;
+        if (geom.type === 'Polygon') return ptInPoly(x, y, geom.coordinates);
+        if (geom.type === 'MultiPolygon') {
+            for (var i = 0; i < geom.coordinates.length; i++) if (ptInPoly(x, y, geom.coordinates[i])) return true;
+        }
+        return false;
+    }
+
+    var kecLayers = {};
+    var kecGeraiCache = {};
+    var wilSelect = $('wilSelect');
+    var kecNames = [];
+    layer_Administrasi_Kecamatan_Banjarmasin_5.eachLayer(function (l) {
+        var n = l.feature && l.feature.properties && l.feature.properties.kecamata;
+        if (n) { kecLayers[n] = l; kecNames.push(n); }
+    });
+    kecNames.sort().forEach(function (n) {
+        var opt = document.createElement('option');
+        opt.value = n; opt.textContent = n;
+        wilSelect.appendChild(opt);
+    });
+
+    function getGeraiForWil(nama) {
+        if (!nama) return index;
+        if (kecGeraiCache[nama]) return kecGeraiCache[nama];
+        var l = kecLayers[nama];
+        if (!l) return [];
+        var geom = l.feature.geometry;
+        var res = index.filter(function (it) {
+            if (it.kecamatan && it.kecamatan.toLowerCase() === nama.toLowerCase()) return true;
+            var ll = it.marker.getLatLng();
+            return ptInGeom(ll.lng, ll.lat, geom);
+        });
+        kecGeraiCache[nama] = res;
+        return res;
+    }
+
+    /* ============================================================
+       HERO LIVE VECTOR MAP PREVIEW (from actual GeoJSON data)
+       ============================================================ */
+    var heroSvg = $('heroMapSvg');
+    var mpHoverLabel = $('mpHoverLabel');
+    var defaultHoverText = '5 kecamatan · Kota Banjarmasin';
+
+    function renderMixBar(container, counts) {
+        if (!container) return;
+        var total = counts.warung + counts.alfa + counts.indo + counts.mini;
+        container.innerHTML = '';
+        if (!total) return;
+        var segs = [
+            { val: counts.warung, color: 'var(--cat-warung)' },
+            { val: counts.alfa, color: 'var(--cat-alfa)' },
+            { val: counts.indo, color: 'var(--cat-indo)' },
+            { val: counts.mini, color: 'var(--cat-mini)' }
+        ];
+        segs.forEach(function (seg) {
+            if (!seg.val) return;
+            var el = document.createElement('span');
+            el.style.width = ((seg.val / total) * 100).toFixed(2) + '%';
+            el.style.backgroundColor = seg.color;
+            container.appendChild(el);
+        });
+    }
+
+    function computeTotals() {
+        var t = { warung: 0, alfa: 0, indo: 0, mini: 0 };
+        index.forEach(function (it) {
+            if (it.jenis === 'WARUNG') t.warung++;
+            else if (it.jenis === 'ALFAMART') t.alfa++;
+            else if (it.jenis === 'INDOMARET') t.indo++;
+            else if (it.jenis === 'MINIMARKET') t.mini++;
+        });
+        return t;
+    }
+
+    var totals = computeTotals();
+    var modernTotal = totals.alfa + totals.indo + totals.mini;
+    if ($('heroTotal')) $('heroTotal').textContent = index.length;
+    if ($('stGerai')) $('stGerai').textContent = index.length;
+    if ($('stSplitMeta')) $('stSplitMeta').textContent = totals.warung + ' warung · ' + modernTotal + ' ritel modern';
+    if ($('pvWarung')) $('pvWarung').textContent = totals.warung;
+    if ($('pvAlfa')) $('pvAlfa').textContent = totals.alfa;
+    if ($('pvIndo')) $('pvIndo').textContent = totals.indo;
+    if ($('pvMini')) $('pvMini').textContent = totals.mini;
+    renderMixBar($('heroMixBar'), totals);
+
+    function renderHeroPreview() {
+        if (!heroSvg || typeof json_Administrasi_Kecamatan_Banjarmasin_5 === 'undefined') return;
+        var W = 560, H = 420, PAD = 24;
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        var cosLat = Math.cos(-3.32 * Math.PI / 180);
+
+        function scanCoords(coords) {
+            if (typeof coords[0] === 'number') {
+                var x = coords[0] * cosLat;
+                var y = coords[1];
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                return;
+            }
+            for (var i = 0; i < coords.length; i++) scanCoords(coords[i]);
+        }
+        json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
+            scanCoords(f.geometry.coordinates);
+        });
+
+        var spanX = maxX - minX || 1;
+        var spanY = maxY - minY || 1;
+        var scale = Math.min((W - PAD * 2) / spanX, (H - PAD * 2) / spanY);
+        var ox = (W - spanX * scale) / 2;
+        var oy = (H - spanY * scale) / 2;
+
+        function proj(lng, lat) {
+            return [
+                ox + (lng * cosLat - minX) * scale,
+                H - (oy + (lat - minY) * scale)
+            ];
+        }
+
+        /* Step sampling ringan untuk pratinjau SVG hero agar tetap cepat */
+        function ringToPath(ring) {
+            var d = '';
+            var step = ring.length > 200 ? 3 : 1;
+            for (var i = 0; i < ring.length; i += step) {
+                var pt = proj(ring[i][0], ring[i][1]);
+                d += (i === 0 ? 'M' : 'L') + pt[0].toFixed(1) + ',' + pt[1].toFixed(1);
+            }
+            return d + 'Z';
+        }
+
+        function geomToPath(geom) {
+            var d = '';
+            if (geom.type === 'Polygon') {
+                geom.coordinates.forEach(function (r) { d += ringToPath(r); });
+            } else if (geom.type === 'MultiPolygon') {
+                geom.coordinates.forEach(function (p) {
+                    p.forEach(function (r) { d += ringToPath(r); });
+                });
+            }
+            return d;
+        }
+
+        var light = isLightTheme();
+        var strokeCol = light ? '#e31a1c' : '#f87171';
+        var kelStroke = light ? 'rgba(35,35,35,0.45)' : 'rgba(255,255,255,0.22)';
+        var dotHalo = light ? '#ffffff' : '#101216';
+        var ns = 'http://www.w3.org/2000/svg';
+
+        heroSvg.innerHTML = '';
+
+        var gGrid = document.createElementNS(ns, 'g');
+        gGrid.setAttribute('stroke', light ? 'rgba(24,24,27,0.06)' : 'rgba(255,255,255,0.05)');
+        gGrid.setAttribute('stroke-width', '1');
+        for (var gx = 70; gx < W; gx += 70) {
+            var lv = document.createElementNS(ns, 'line');
+            lv.setAttribute('x1', gx); lv.setAttribute('y1', 0);
+            lv.setAttribute('x2', gx); lv.setAttribute('y2', H);
+            gGrid.appendChild(lv);
+        }
+        for (var gy = 70; gy < H; gy += 70) {
+            var lh = document.createElementNS(ns, 'line');
+            lh.setAttribute('x1', 0); lh.setAttribute('y1', gy);
+            lh.setAttribute('x2', W); lh.setAttribute('y2', gy);
+            gGrid.appendChild(lh);
+        }
+        heroSvg.appendChild(gGrid);
+
+        /* Bayangan 3D siluet basemap Kecamatan pada pratinjau landing page */
+        var gShadow = document.createElementNS(ns, 'g');
+        gShadow.setAttribute('pointer-events', 'none');
+        gShadow.setAttribute('transform', 'translate(5, 7)');
+        gShadow.style.filter = light
+            ? 'blur(3px) drop-shadow(0 4px 8px rgba(42,26,16,0.22))'
+            : 'blur(3px) drop-shadow(0 0 8px rgba(245,158,11,0.22)) drop-shadow(0 8px 14px rgba(0,0,0,0.8))';
+        json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
+            var sp = document.createElementNS(ns, 'path');
+            sp.setAttribute('d', geomToPath(f.geometry));
+            sp.setAttribute('fill', light ? 'rgba(65,48,36,0.28)' : 'rgba(10,10,12,0.85)');
+            gShadow.appendChild(sp);
+        });
+        heroSvg.appendChild(gShadow);
+
+        /* Dasar siluet kota agar warna kelurahan alpha 0.42 tampil lembut seperti Peta Tematik */
+        var gBase = document.createElementNS(ns, 'g');
+        gBase.setAttribute('pointer-events', 'none');
+        json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
+            var bp = document.createElementNS(ns, 'path');
+            bp.setAttribute('d', geomToPath(f.geometry));
+            bp.setAttribute('fill', light ? '#ffffff' : '#1d2129');
+            gBase.appendChild(bp);
+        });
+        heroSvg.appendChild(gBase);
+
+        /* 52 Kelurahan berwarna eksak Peta Tematik */
+        if (typeof KELURAHAN_DATA !== 'undefined' && typeof KEL_PALETTE !== 'undefined') {
+            var gKel = document.createElementNS(ns, 'g');
+            gKel.setAttribute('pointer-events', 'none');
+            KELURAHAN_DATA.forEach(function (fc) {
+                if (!fc || !fc.features) return;
+                fc.features.forEach(function (f) {
+                    var kel = (f.properties && f.properties.kel_desa) ? String(f.properties.kel_desa) : '';
+                    var kp = document.createElementNS(ns, 'path');
+                    kp.setAttribute('d', geomToPath(f.geometry));
+                    kp.setAttribute('fill', KEL_PALETTE[kel] || '#cbd5e1');
+                    kp.setAttribute('fill-opacity', light ? '0.42' : '0.38');
+                    kp.setAttribute('stroke', kelStroke);
+                    kp.setAttribute('stroke-width', '0.6');
+                    gKel.appendChild(kp);
+                });
+            });
+            heroSvg.appendChild(gKel);
+        }
+
+        /* Garis batas kecamatan merah (#e31a1c) + hover interaktif per kecamatan */
+        var gPoly = document.createElementNS(ns, 'g');
+        json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
+            var name = String((f.properties && f.properties.kecamata) || '');
+            var path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', geomToPath(f.geometry));
+            path.setAttribute('class', 'mp-kec');
+            path.setAttribute('fill', '#ffffff');
+            path.setAttribute('fill-opacity', '0.01');
+            path.setAttribute('stroke', strokeCol);
+            path.setAttribute('stroke-width', '1.4');
+            path.addEventListener('mouseenter', function () {
+                if (mpHoverLabel) {
+                    var count = getGeraiForWil(name).length;
+                    mpHoverLabel.textContent = 'Kec. ' + name + ' · ' + count + ' gerai';
+                }
+            });
+            path.addEventListener('mouseleave', function () {
+                if (mpHoverLabel) mpHoverLabel.textContent = defaultHoverText;
+            });
+            gPoly.appendChild(path);
+        });
+        heroSvg.appendChild(gPoly);
+
+        var r500 = 0.0045 * scale;
+        var r300 = 0.0027 * scale;
+        var gRings = document.createElementNS(ns, 'g');
+        gRings.setAttribute('pointer-events', 'none');
+
+        var ringSpecs = [
+            { jenis: 'ALFAMART', r: r500, color: light ? '#d62828' : '#ef4444', dash: '', step: 5 },
+            { jenis: 'INDOMARET', r: r500, color: light ? '#0077b6' : '#38bdf8', dash: '', step: 5 },
+            { jenis: 'MINIMARKET', r: r500, color: light ? '#2a9d8f' : '#2dd4bf', dash: '', step: 4 },
+            { jenis: 'WARUNG', r: r300, color: light ? '#8d5524' : '#c47b3b', dash: '', step: 6 }
+        ];
+        ringSpecs.forEach(function (spec) {
+            var items = index.filter(function (it) { return it.jenis === spec.jenis; });
+            for (var i = 0; i < items.length; i += spec.step) {
+                var ll = items[i].marker.getLatLng();
+                var pt = proj(ll.lng, ll.lat);
+                var c = document.createElementNS(ns, 'circle');
+                c.setAttribute('cx', pt[0].toFixed(1));
+                c.setAttribute('cy', pt[1].toFixed(1));
+                c.setAttribute('r', spec.r.toFixed(1));
+                c.setAttribute('fill', spec.color);
+                c.setAttribute('fill-opacity', '0.16');
+                c.setAttribute('stroke', spec.color);
+                c.setAttribute('stroke-opacity', '0.45');
+                c.setAttribute('stroke-width', '0.85');
+                if (spec.dash) c.setAttribute('stroke-dasharray', spec.dash);
+                gRings.appendChild(c);
+            }
+        });
+        heroSvg.appendChild(gRings);
+
+        var gDots = document.createElementNS(ns, 'g');
+        gDots.setAttribute('pointer-events', 'none');
+        var catColor = {
+            WARUNG: light ? '#8d5524' : '#c47b3b',
+            ALFAMART: light ? '#d62828' : '#ef4444',
+            INDOMARET: light ? '#0077b6' : '#38bdf8',
+            MINIMARKET: light ? '#2a9d8f' : '#2dd4bf'
+        };
+        var gPulse = document.createElementNS(ns, 'g');
+        gPulse.setAttribute('pointer-events', 'none');
+        var pulseStride = Math.max(1, Math.floor(index.length / 6));
+
+        index.forEach(function (it, idx) {
+            var ll = it.marker.getLatLng();
+            var pt = proj(ll.lng, ll.lat);
+            if (idx % pulseStride === 0 && gPulse.childNodes.length < 6) {
+                var pRing = document.createElementNS(ns, 'circle');
+                pRing.setAttribute('cx', pt[0].toFixed(1));
+                pRing.setAttribute('cy', pt[1].toFixed(1));
+                pRing.setAttribute('r', '7');
+                pRing.setAttribute('fill', 'none');
+                pRing.setAttribute('stroke', catColor[it.jenis]);
+                pRing.setAttribute('stroke-width', '1.4');
+                pRing.setAttribute('class', 'mp-pulse');
+                pRing.style.animationDelay = (gPulse.childNodes.length * 0.45) + 's';
+                gPulse.appendChild(pRing);
+            }
+            var dot = document.createElementNS(ns, 'circle');
+            dot.setAttribute('cx', pt[0].toFixed(1));
+            dot.setAttribute('cy', pt[1].toFixed(1));
+            dot.setAttribute('r', '3.3');
+            dot.setAttribute('fill', catColor[it.jenis]);
+            dot.setAttribute('stroke', dotHalo);
+            dot.setAttribute('stroke-width', '0.9');
+            gDots.appendChild(dot);
+        });
+        heroSvg.appendChild(gPulse);
+        heroSvg.appendChild(gDots);
+    }
+
+    function paintTheme() {
+        var dark = !isLightTheme();
+        var ttl = dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+        if (themeBtn) { themeBtn.title = ttl; themeBtn.setAttribute('aria-label', ttl); }
+        if (mapThemeBtn) { mapThemeBtn.title = ttl; mapThemeBtn.setAttribute('aria-label', ttl); }
+        if (typeof layer_basemap_bjm !== 'undefined') layer_basemap_bjm.setStyle(style_basemap_bjm_0);
+        if (typeof layer_basemap_surface !== 'undefined') layer_basemap_surface.setStyle(style_basemap_surface_0);
+        kecStyle();
+        updateKelurahanStyles();
+        updateBufferStyles();
+        if (!document.body.classList.contains('in-map')) renderHeroPreview();
+    }
+
+    function toggleTheme(ev) {
+        var next = isLightTheme() ? 'dark' : 'light';
+        var btn = (ev && ev.currentTarget) || themeBtn;
+        if (btn) {
+            btn.classList.remove('theme-spin');
+            void btn.offsetWidth;
+            btn.classList.add('theme-spin');
+        }
+        var applyChange = function () {
+            root.setAttribute('data-theme', next);
+            try { localStorage.setItem('zg-theme-v3', next); } catch (e) {}
+            paintTheme();
+        };
+        if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var rect = btn ? btn.getBoundingClientRect() : { left: window.innerWidth - 36, top: 30, width: 0, height: 0 };
+            var x = rect.left + rect.width / 2;
+            var y = rect.top + rect.height / 2;
+            var endR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+            var vt = document.startViewTransition(applyChange);
+            vt.ready.then(function () {
+                document.documentElement.animate(
+                    { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + endR + 'px at ' + x + 'px ' + y + 'px)'] },
+                    { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
+                );
+            }).catch(function () {});
+        } else {
+            root.classList.add('theme-fading');
+            applyChange();
+            setTimeout(function () { root.classList.remove('theme-fading'); }, 420);
+        }
+    }
+
+    if (themeBtn) themeBtn.onclick = toggleTheme;
+    if (mapThemeBtn) mapThemeBtn.onclick = toggleTheme;
+
+    /* Scroll reveal animation untuk landing overview */
+    var landing = $('landing');
+    var reveals = landing.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) {
+                    e.target.classList.add('in');
+                    io.unobserve(e.target);
+                }
+            });
+        }, { root: landing, threshold: 0.12 });
+        reveals.forEach(function (el) { io.observe(el); });
+    } else {
+        reveals.forEach(function (el) { el.classList.add('in'); });
+    }
+
+    /* Transisi sinematik masuk ke peta interaktif */
+    var enterVeil = $('enterVeil');
+    var enteredMap = false;
+    function enterInteractiveMap() {
+        if (enteredMap) return;
+        enteredMap = true;
+        if (enterVeil) {
+            enterVeil.classList.remove('run');
+            void enterVeil.offsetWidth;
+            enterVeil.classList.add('run');
+        }
+        landing.classList.add('gone');
+        setTimeout(function () {
+            document.body.classList.add('in-map');
+            map.invalidateSize();
+            if (!location.hash) {
+                var opts = getDefaultFitOpts();
+                var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
+                    opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
+                    opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
+                ));
+                map.setMinZoom(Math.max(11, z - 0.5));
+                map.setView([-3.324, 114.59], Math.max(11, z - 0.8), { animate: false });
+                setTimeout(function () {
+                    opts.duration = 0.95;
+                    opts.easeLinearity = 0.22;
+                    map.flyToBounds(DEFAULT_BOUNDS, opts);
+                }, 60);
+            }
+        }, 200);
+        setTimeout(function () {
+            document.body.classList.add('map-ready');
+            if (enterVeil) enterVeil.classList.remove('run');
+        }, 1100);
+    }
+
+    landing.querySelectorAll('.enter').forEach(function (btn) {
+        btn.onclick = enterInteractiveMap;
+    });
+    var previewWrap = document.querySelector('.mp-canvas-wrap');
+    if (previewWrap) {
+        previewWrap.onclick = enterInteractiveMap;
+    }
+
+    /* Smooth scroll for landing anchor links */
+    landing.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) {
+            var target = document.querySelector(a.getAttribute('href'));
+            if (target) {
+                ev.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
+    /* Legenda collapse toggle */
+    var legendBox = $('legendbox');
+    var lgToggle = $('lgToggle');
+    lgToggle.onclick = function () {
+        var collapsed = legendBox.classList.toggle('collapsed');
+        lgToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    };
+    if (window.innerWidth <= 760) {
+        document.body.classList.add('panel-closed');
+        legendBox.classList.add('collapsed');
+        lgToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    /* Segmented tab switching + collapse panel kiri */
+    function openTab(tabName) {
+        document.body.classList.remove('panel-closed');
+        document.querySelectorAll('#rpanel .segtab').forEach(function (b) {
+            var isAct = b.dataset.tab === tabName;
+            b.classList.toggle('active', isAct);
+            b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        document.querySelectorAll('#rpanel .rview').forEach(function (v) {
+            v.classList.toggle('active', v.dataset.view === tabName);
+        });
+        refresh();
+    }
+    document.querySelectorAll('#rpanel .segtab').forEach(function (btn) {
+        btn.onclick = function () { openTab(btn.dataset.tab); };
+    });
+    $('btnCollapseDock').onclick = function () {
+        document.body.classList.add('panel-closed');
+        refresh();
+    };
+    $('openDock').onclick = function () {
+        document.body.classList.remove('panel-closed');
+        refresh();
+    };
+
+    /* Filter state & sidebar list rendering */
+    var filterWil = '', filterJenis = '', filterQuery = '';
+    var kpList = $('kpList'), kpCount = $('kpCount'), rpWilTitle = $('rpWilTitle'), rpResetWil = $('rpResetWil');
+    var rpMixBar = $('rpMixBar'), rpMixWarung = $('rpMixWarung'), rpMixModern = $('rpMixModern');
+
+    function renderGeraiList() {
+        var base = getGeraiForWil(filterWil);
+        var q = filterQuery.trim().toLowerCase();
+        var matched = base.filter(function (it) {
+            if (q && it.text.indexOf(q) === -1) return false;
+            return true;
+        });
+
+        var counts = { warung: 0, alfa: 0, indo: 0, mini: 0 };
+        matched.forEach(function (it) {
+            if (it.jenis === 'WARUNG') counts.warung++;
+            else if (it.jenis === 'ALFAMART') counts.alfa++;
+            else if (it.jenis === 'INDOMARET') counts.indo++;
+            else if (it.jenis === 'MINIMARKET') counts.mini++;
+        });
+        $('cntWarung').textContent = counts.warung;
+        $('cntAlfa').textContent = counts.alfa;
+        $('cntIndo').textContent = counts.indo;
+        $('cntMini').textContent = counts.mini;
+
+        var totalMatched = counts.warung + counts.alfa + counts.indo + counts.mini;
+        var modCount = counts.alfa + counts.indo + counts.mini;
+        var pctWarung = totalMatched ? Math.round((counts.warung / totalMatched) * 100) : 0;
+        var pctModern = totalMatched ? (100 - pctWarung) : 0;
+        renderMixBar(rpMixBar, counts);
+        if (rpMixWarung) rpMixWarung.textContent = 'Warung ' + pctWarung + '%';
+        if (rpMixModern) rpMixModern.textContent = 'Ritel modern ' + pctModern + '% (' + modCount + ')';
+
+        var shown = filterJenis ? matched.filter(function (i) { return i.jenis === filterJenis; }) : matched;
+        if (kpCount) kpCount.textContent = shown.length;
+        kpList.innerHTML = '';
+        if (!shown.length) {
+            kpList.innerHTML = '<div class="kp-empty">Tidak ada gerai yang sesuai</div>';
+            return;
+        }
+        var frag = document.createDocumentFragment();
+        shown.forEach(function (it, idx) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'kp-item';
+            if (idx < 12) row.style.animationDelay = (idx * 18) + 'ms';
+
+            var dot = document.createElement('span');
+            dot.className = 'cat-dot is-' + it.dot;
+            dot.setAttribute('aria-hidden', 'true');
+
+            var body = document.createElement('span');
+            body.className = 'kp-body';
+
+            var nameEl = document.createElement('span');
+            nameEl.className = 'kp-name';
+            nameEl.textContent = it.title;
+
+            var sub = document.createElement('span');
+            sub.className = 'kp-sub';
+            sub.textContent = it.label + (it.kecamatan ? ' · Kec. ' + it.kecamatan : '');
+
+            body.appendChild(nameEl);
+            body.appendChild(sub);
+            row.appendChild(dot);
+            row.appendChild(body);
+            row.onclick = function () {
+                map.flyTo(it.marker.getLatLng(), 16, { duration: 0.6 });
+                setTimeout(function () { it.marker.openPopup(); }, 300);
+            };
+            frag.appendChild(row);
+        });
+        kpList.appendChild(frag);
+    }
+
+    var CATEGORY_LAYERS = {
+        WARUNG: ['layer_Tititk_Warung_10', 'layer_Buffer_Warung_300m_6'],
+        ALFAMART: ['layer_Titik_Alfamart_13', 'layer_Buffer_Alfamart_500m_9'],
+        INDOMARET: ['layer_Titik_Indomaret_12', 'layer_Buffer_Indomaret_500m_8'],
+        MINIMARKET: ['layer_Titik_Minimarket_Alternatif_11', 'layer_Buffer_Minimarket_Alternatif_500m_7']
+    };
+    var layerUserOn = {};
+    document.querySelectorAll('#rpanel input[data-layer]').forEach(function (cb) {
+        layerUserOn[cb.dataset.layer] = cb.checked;
+    });
+
+    function syncJenisLayers() {
+        Object.keys(CATEGORY_LAYERS).forEach(function (cat) {
+            var showCat = !filterJenis || filterJenis === cat;
+            CATEGORY_LAYERS[cat].forEach(function (name) {
+                var l = window[name];
+                if (!l) return;
+                var want = showCat && !!layerUserOn[name];
+                if (want && !map.hasLayer(l)) map.addLayer(l);
+                else if (!want && map.hasLayer(l)) map.removeLayer(l);
+            });
+        });
+
+        document.querySelectorAll('.rp-stat-box[data-stat-jenis]').forEach(function (el) {
+            var key = el.dataset.statJenis;
+            el.classList.toggle('is-dim', !!filterJenis && filterJenis !== key);
+            el.classList.toggle('is-active', filterJenis === key);
+        });
+    }
+
+    function setFilterJenis(nextJenis) {
+        filterJenis = nextJenis;
+        $('jenisChips').querySelectorAll('.rp-chip').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.jenis === filterJenis);
+        });
+        renderGeraiList();
+        syncJenisLayers();
+        if (filterWil) syncGeraiHighlight();
+    }
+
+    var _hadWilFilter = false;
+    function syncGeraiHighlight() {
+        if (!filterWil && !_hadWilFilter) return;
+        _hadWilFilter = !!filterWil;
+        var activeSet = null;
+        if (filterWil) {
+            activeSet = new Set();
+            getGeraiForWil(filterWil).forEach(function (it) {
+                activeSet.add(it.marker);
+            });
+        }
+        index.forEach(function (it) {
+            var m = it.marker;
+            var el = m.getElement && m.getElement();
+            if (!activeSet) {
+                m.setOpacity(1);
+                m.setZIndexOffset(0);
+                if (el) el.classList.remove('pos-dimmed');
+                return;
+            }
+            var isIn = activeSet.has(m);
+            m.setOpacity(isIn ? 1 : 0.14);
+            m.setZIndexOffset(isIn ? 600 : -100);
+            if (el) el.classList.toggle('pos-dimmed', !isIn);
+        });
+    }
+    map.on('zoomend', function () {
+        if (filterWil) syncGeraiHighlight();
+    });
+
+    function resetSelection(flyBack) {
+        filterWil = '';
+        wilSelect.value = '';
+        rpWilTitle.textContent = 'Seluruh Kota Banjarmasin';
+        rpResetWil.classList.remove('show');
+        if (selectedKec) { selectedKec = null; kecStyle(); }
+        renderGeraiList();
+        syncJenisLayers();
+        syncGeraiHighlight();
+        if (flyBack) fitDefaultView(true);
+    }
+
+    window._onSelectKec = function (feature, layer) {
+        if (selectedKec === layer) {
+            resetSelection(true);
+            return;
+        }
+        var nama = (feature && feature.properties && feature.properties.kecamata) || '';
+        selectedKec = layer;
+        filterWil = nama;
+        wilSelect.value = nama;
+        rpWilTitle.textContent = 'Kec. ' + nama;
+        rpResetWil.classList.add('show');
+        kecStyle();
+        openTab('jelajah');
+        renderGeraiList();
+        syncJenisLayers();
+        syncGeraiHighlight();
+        map.flyToBounds(layer.getBounds(), { padding: [48, 48], maxZoom: 15, duration: 0.65, easeLinearity: 0.25 });
+    };
+
+    wilSelect.onchange = function () {
+        var nama = wilSelect.value;
+        if (!nama) { resetSelection(true); return; }
+        var l = kecLayers[nama];
+        if (l) window._onSelectKec(l.feature, l);
+    };
+    rpResetWil.onclick = function () { resetSelection(true); };
+    $('btnResetMap').onclick = function () { resetSelection(true); };
+    map.on('click', function () { if (selectedKec) resetSelection(false); });
+
+    $('jenisChips').querySelectorAll('.rp-chip').forEach(function (ch) {
+        ch.onclick = function () { setFilterJenis(ch.dataset.jenis); };
+    });
+    document.querySelectorAll('.rp-stat-box[data-stat-jenis]').forEach(function (box) {
+        box.onclick = function () {
+            var key = box.dataset.statJenis;
+            setFilterJenis(filterJenis === key ? '' : key);
+        };
+    });
+
+    $('sbq').addEventListener('input', function () {
+        filterQuery = this.value;
+        renderGeraiList();
+    });
+
+    /* Layer checkboxes di tab Layer */
+    function findCategoryByLayer(layerName) {
+        var keys = Object.keys(CATEGORY_LAYERS);
+        for (var i = 0; i < keys.length; i++) {
+            if (CATEGORY_LAYERS[keys[i]].indexOf(layerName) !== -1) return keys[i];
+        }
+        return '';
+    }
+
+    document.querySelectorAll('#rpanel input[data-layer]').forEach(function (cb) {
+        cb.onchange = function () {
+            var name = cb.dataset.layer;
+            var l = window[name];
+            layerUserOn[name] = cb.checked;
+            if (!l) return;
+            var cat = findCategoryByLayer(name);
+            if (cb.checked && filterJenis && cat && cat !== filterJenis) {
+                setFilterJenis('');
+            }
+            if (!cb.checked) {
+                map.removeLayer(l);
+                kecStyle();
+                return;
+            }
+            map.addLayer(l);
+            updateBufferStyles();
+            updateKelurahanStyles();
+            kecStyle();
+            if (filterWil) syncGeraiHighlight();
+        };
+    });
+
+    paintTheme();
+    renderGeraiList();
+    syncJenisLayers();
+})();
