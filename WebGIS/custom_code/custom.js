@@ -1,10 +1,7 @@
 /* ZonaGerai Interactive UI, Live GeoJSON Preview, Animations & Optimized Map Controller */
 (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var refresh = function () {
-        if (window.innerWidth <= 760) return;
-        setTimeout(function () { map.invalidateSize(); }, 280);
-    };
+    var refresh = function () {};
 
     var root = document.documentElement;
     var themeBtn = $('themeToggle');
@@ -68,7 +65,7 @@
             style: {
                 stroke: false,
                 fill: true,
-                fillColor: light ? '#ede7dc' : '#12110f',
+                fillColor: light ? '#e3ecf4' : '#0b1320',
                 fillOpacity: light ? 0.72 : 0.74,
                 fillRule: 'evenodd',
                 smoothFactor: 2.2
@@ -80,7 +77,7 @@
             interactive: false,
             style: {
                 fill: false,
-                color: light ? '#b45309' : '#e08a2e',
+                color: light ? '#d97706' : '#f59e0b',
                 weight: 2.6,
                 opacity: 0.96,
                 lineJoin: 'round',
@@ -286,8 +283,25 @@
     if ($('pvMini')) $('pvMini').textContent = totals.mini;
     renderMixBar($('heroMixBar'), totals);
 
+    var _heroWaveTimer = 0;
+    var _heroWaveBootTimer = 0;
+    var _heroWaveRecent = [];
+    var _heroWaveStart = null;
+    function stopHeroWaves() {
+        if (_heroWaveTimer) { clearTimeout(_heroWaveTimer); _heroWaveTimer = 0; }
+        if (_heroWaveBootTimer) { clearTimeout(_heroWaveBootTimer); _heroWaveBootTimer = 0; }
+    }
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            stopHeroWaves();
+        } else if (_heroWaveStart && !document.body.classList.contains('in-map')) {
+            _heroWaveStart();
+        }
+    });
+
     function renderHeroPreview() {
         if (!heroSvg || typeof json_Administrasi_Kecamatan_Banjarmasin_5 === 'undefined') return;
+        stopHeroWaves();
         var W = 560, H = 420, PAD = 24;
         var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         var cosLat = Math.cos(-3.32 * Math.PI / 180);
@@ -347,13 +361,13 @@
         var light = isLightTheme();
         var strokeCol = light ? '#e31a1c' : '#f87171';
         var kelStroke = light ? 'rgba(35,35,35,0.45)' : 'rgba(255,255,255,0.22)';
-        var dotHalo = light ? '#ffffff' : '#101216';
+        var dotHalo = light ? '#ffffff' : '#0b111d';
         var ns = 'http://www.w3.org/2000/svg';
 
         heroSvg.innerHTML = '';
 
         var gGrid = document.createElementNS(ns, 'g');
-        gGrid.setAttribute('stroke', light ? 'rgba(24,24,27,0.06)' : 'rgba(255,255,255,0.05)');
+        gGrid.setAttribute('stroke', light ? 'rgba(15,23,42,0.06)' : 'rgba(148,163,184,0.08)');
         gGrid.setAttribute('stroke-width', '1');
         for (var gx = 70; gx < W; gx += 70) {
             var lv = document.createElementNS(ns, 'line');
@@ -374,12 +388,12 @@
         gShadow.setAttribute('pointer-events', 'none');
         gShadow.setAttribute('transform', 'translate(5, 7)');
         gShadow.style.filter = light
-            ? 'blur(3px) drop-shadow(0 4px 8px rgba(42,26,16,0.22))'
-            : 'blur(3px) drop-shadow(0 0 8px rgba(245,158,11,0.22)) drop-shadow(0 8px 14px rgba(0,0,0,0.8))';
+            ? 'blur(3px) drop-shadow(0 4px 10px rgba(15,23,42,0.18))'
+            : 'blur(3px) drop-shadow(0 0 10px rgba(45,212,191,0.18)) drop-shadow(0 8px 16px rgba(2,6,23,0.85))';
         json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
             var sp = document.createElementNS(ns, 'path');
             sp.setAttribute('d', geomToPath(f.geometry));
-            sp.setAttribute('fill', light ? 'rgba(65,48,36,0.28)' : 'rgba(10,10,12,0.85)');
+            sp.setAttribute('fill', light ? 'rgba(51,65,85,0.24)' : 'rgba(6,12,22,0.88)');
             gShadow.appendChild(sp);
         });
         heroSvg.appendChild(gShadow);
@@ -390,7 +404,7 @@
         json_Administrasi_Kecamatan_Banjarmasin_5.features.forEach(function (f) {
             var bp = document.createElementNS(ns, 'path');
             bp.setAttribute('d', geomToPath(f.geometry));
-            bp.setAttribute('fill', light ? '#ffffff' : '#1d2129');
+            bp.setAttribute('fill', light ? '#ffffff' : '#152032');
             gBase.appendChild(bp);
         });
         heroSvg.appendChild(gBase);
@@ -443,10 +457,10 @@
         gRings.setAttribute('pointer-events', 'none');
 
         var ringSpecs = [
-            { jenis: 'ALFAMART', r: r500, color: light ? '#d62828' : '#ef4444', dash: '', step: 5 },
-            { jenis: 'INDOMARET', r: r500, color: light ? '#0077b6' : '#38bdf8', dash: '', step: 5 },
-            { jenis: 'MINIMARKET', r: r500, color: light ? '#2a9d8f' : '#2dd4bf', dash: '', step: 4 },
-            { jenis: 'WARUNG', r: r300, color: light ? '#8d5524' : '#c47b3b', dash: '', step: 6 }
+            { jenis: 'ALFAMART', r: r500, color: light ? '#dc2626' : '#f87171', dash: '', step: 5 },
+            { jenis: 'INDOMARET', r: r500, color: light ? '#0284c7' : '#38bdf8', dash: '', step: 5 },
+            { jenis: 'MINIMARKET', r: r500, color: light ? '#16a34a' : '#4ade80', dash: '', step: 4 },
+            { jenis: 'WARUNG', r: r300, color: light ? '#9a5b25' : '#d98a45', dash: '', step: 6 }
         ];
         ringSpecs.forEach(function (spec) {
             var items = index.filter(function (it) { return it.jenis === spec.jenis; });
@@ -468,28 +482,102 @@
         });
         heroSvg.appendChild(gRings);
 
+        var gWaves = document.createElementNS(ns, 'g');
+        gWaves.setAttribute('class', 'mp-waves');
+        gWaves.setAttribute('pointer-events', 'none');
+        heroSvg.appendChild(gWaves);
+
         var gDots = document.createElementNS(ns, 'g');
         gDots.setAttribute('pointer-events', 'none');
         var catColor = {
-            WARUNG: light ? '#8d5524' : '#c47b3b',
-            ALFAMART: light ? '#d62828' : '#ef4444',
-            INDOMARET: light ? '#0077b6' : '#38bdf8',
-            MINIMARKET: light ? '#2a9d8f' : '#2dd4bf'
+            WARUNG: light ? '#9a5b25' : '#d98a45',
+            ALFAMART: light ? '#dc2626' : '#f87171',
+            INDOMARET: light ? '#0284c7' : '#38bdf8',
+            MINIMARKET: light ? '#16a34a' : '#4ade80'
         };
 
+        var wavePts = [];
         index.forEach(function (it) {
             var ll = it.marker.getLatLng();
             var pt = proj(ll.lng, ll.lat);
+            var col = catColor[it.jenis];
+            wavePts.push({
+                x: pt[0],
+                y: pt[1],
+                r: (it.jenis === 'WARUNG' ? r300 : r500) * 1.18,
+                color: col
+            });
             var dot = document.createElementNS(ns, 'circle');
             dot.setAttribute('cx', pt[0].toFixed(1));
             dot.setAttribute('cy', pt[1].toFixed(1));
             dot.setAttribute('r', '3.3');
-            dot.setAttribute('fill', catColor[it.jenis]);
+            dot.setAttribute('fill', col);
             dot.setAttribute('stroke', dotHalo);
             dot.setAttribute('stroke-width', '0.9');
             gDots.appendChild(dot);
         });
         heroSvg.appendChild(gDots);
+
+        function spawnHeroWave(scheduleNext) {
+            if (document.hidden || document.body.classList.contains('in-map') || !gWaves.isConnected) {
+                if (scheduleNext) _heroWaveTimer = 0;
+                return;
+            }
+            if (!wavePts.length) return;
+            var pick = Math.floor(Math.random() * wavePts.length);
+            for (var tries = 0; tries < 8 && _heroWaveRecent.indexOf(pick) !== -1; tries++) {
+                pick = Math.floor(Math.random() * wavePts.length);
+            }
+            _heroWaveRecent.push(pick);
+            if (_heroWaveRecent.length > 6) _heroWaveRecent.shift();
+
+            var wp = wavePts[pick];
+            var wg = document.createElementNS(ns, 'g');
+            wg.setAttribute('transform', 'translate(' + wp.x.toFixed(1) + ',' + wp.y.toFixed(1) + ')');
+
+            var ring1 = document.createElementNS(ns, 'circle');
+            ring1.setAttribute('cx', '0');
+            ring1.setAttribute('cy', '0');
+            ring1.setAttribute('r', wp.r.toFixed(1));
+            ring1.setAttribute('class', 'mp-wave-ring');
+            ring1.setAttribute('fill', wp.color);
+            ring1.setAttribute('fill-opacity', '0.18');
+            ring1.setAttribute('stroke', wp.color);
+            ring1.setAttribute('stroke-opacity', '0.85');
+            ring1.setAttribute('stroke-width', '1.35');
+            wg.appendChild(ring1);
+
+            var ring2 = document.createElementNS(ns, 'circle');
+            ring2.setAttribute('cx', '0');
+            ring2.setAttribute('cy', '0');
+            ring2.setAttribute('r', wp.r.toFixed(1));
+            ring2.setAttribute('class', 'mp-wave-ring is-echo');
+            ring2.setAttribute('fill', 'none');
+            ring2.setAttribute('stroke', wp.color);
+            ring2.setAttribute('stroke-opacity', '0.68');
+            ring2.setAttribute('stroke-width', '1');
+            wg.appendChild(ring2);
+
+            gWaves.appendChild(wg);
+            setTimeout(function () {
+                if (wg.parentNode) wg.parentNode.removeChild(wg);
+            }, 2350);
+
+            if (scheduleNext) {
+                _heroWaveTimer = setTimeout(function () {
+                    spawnHeroWave(true);
+                }, 650 + Math.random() * 450);
+            }
+        }
+
+        _heroWaveStart = function () {
+            var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            if (reduceMotion || document.hidden || document.body.classList.contains('in-map')) return;
+            stopHeroWaves();
+            _heroWaveTimer = setTimeout(function () { spawnHeroWave(true); }, 260);
+            _heroWaveBootTimer = setTimeout(function () { spawnHeroWave(false); }, 780);
+        };
+        _heroWaveStart();
     }
 
     function renderLandingInsights() {
@@ -512,14 +600,10 @@
             kecList.forEach(function (row) {
                 var el = document.createElement('div');
                 el.className = 'ins-row';
-                el.setAttribute('role', 'button');
-                el.setAttribute('tabindex', '0');
                 var wPct = ((row.warung / maxTotal) * 100).toFixed(1);
                 var mPct = ((row.modern / maxTotal) * 100).toFixed(1);
                 el.innerHTML = '<div class="ins-row-top"><span class="ins-row-name">Kec. ' + row.name + '</span><span class="ins-row-val mono">' + row.warung + ' / ' + row.modern + ' (' + row.total + ')</span></div>' +
                     '<div class="ins-bar" aria-hidden="true"><span class="ins-bar-seg" style="width:' + wPct + '%;background-color:var(--cat-warung)"></span><span class="ins-bar-seg" style="width:' + mPct + '%;background-color:var(--cat-indo)"></span></div>';
-                el.onclick = enterInteractiveMap;
-                el.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); enterInteractiveMap(); } };
                 kecWrap.appendChild(el);
             });
         }
@@ -535,22 +619,13 @@
             }).slice(0, 5);
             kelWrap.innerHTML = '';
             topKel.forEach(function (item, idx) {
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'ins-kel-btn';
+                var rowEl = document.createElement('div');
+                rowEl.className = 'ins-kel-row';
                 var num = '0' + (idx + 1);
-                btn.innerHTML = '<span class="ins-rank-num mono">' + num + '</span>' +
+                rowEl.innerHTML = '<span class="ins-rank-num mono">' + num + '</span>' +
                     '<span class="ins-kel-info"><span class="ins-kel-name">' + item.kel + '</span><span class="ins-kel-kec">Kec. ' + item.kec + '</span></span>' +
-                    '<span class="ins-kel-count mono">' + item.total + ' gerai</span>' +
-                    '<span class="ins-kel-go" aria-hidden="true">›</span>';
-                btn.onclick = function () {
-                    enterInteractiveMap();
-                    var l = kelLayers[item.kel];
-                    if (l && typeof window._onSelectKel === 'function') {
-                        setTimeout(function () { window._onSelectKel(l.feature, l); }, 280);
-                    }
-                };
-                kelWrap.appendChild(btn);
+                    '<span class="ins-kel-count mono">' + item.total + ' gerai</span>';
+                kelWrap.appendChild(rowEl);
             });
         }
     }
@@ -558,6 +633,8 @@
     function paintTheme() {
         var dark = !isLightTheme();
         var ttl = dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+        var mt = document.getElementById('metaThemeColor');
+        if (mt) mt.setAttribute('content', dark ? '#0b111d' : '#f6f9fc');
         if (themeBtn) { themeBtn.title = ttl; themeBtn.setAttribute('aria-label', ttl); }
         if (mapThemeBtn) { mapThemeBtn.title = ttl; mapThemeBtn.setAttribute('aria-label', ttl); }
         if (typeof layer_basemap_bjm !== 'undefined') layer_basemap_bjm.setStyle(style_basemap_bjm_0);
@@ -625,6 +702,7 @@
     function enterInteractiveMap() {
         if (enteredMap) return;
         enteredMap = true;
+        stopHeroWaves();
         if (enterVeil) {
             enterVeil.classList.remove('run');
             void enterVeil.offsetWidth;
@@ -643,9 +721,8 @@
                 map.setMinZoom(Math.max(10, z - 0.5));
                 map.setView([-3.324, 114.59], Math.max(10, z - 0.8), { animate: false });
                 setTimeout(function () {
-                    opts.duration = 0.95;
-                    opts.easeLinearity = 0.22;
-                    map.flyToBounds(DEFAULT_BOUNDS, opts);
+                    opts.duration = 0.72;
+                    map.smoothFlyToBounds(DEFAULT_BOUNDS, opts);
                 }, 60);
             }
             updateMapHud();
@@ -676,10 +753,6 @@
     landing.querySelectorAll('.enter').forEach(function (btn) {
         btn.onclick = enterInteractiveMap;
     });
-    var previewWrap = document.querySelector('.mp-canvas-wrap');
-    if (previewWrap) {
-        previewWrap.onclick = enterInteractiveMap;
-    }
 
     /* Smooth scroll for landing anchor links */
     landing.querySelectorAll('a[href^="#"]').forEach(function (a) {
@@ -902,12 +975,19 @@
             }
             var pt = map.project(ll, targetZoom);
             pt.y += mode === 'peek' ? 36 : Math.round(window.innerHeight * 0.24);
-            map.flyTo(map.unproject(pt, targetZoom), targetZoom, { duration: 0.55 });
-            setTimeout(function () { marker.openPopup(); }, 300);
+            map.smoothFlyTo(map.unproject(pt, targetZoom), targetZoom, {
+                duration: 0.48,
+                onEnd: function () { marker.openPopup(); }
+            });
             return;
         }
-        map.flyTo(ll, targetZoom, { duration: 0.55 });
-        setTimeout(function () { marker.openPopup(); }, 260);
+        var sideOpen = !document.body.classList.contains('panel-closed');
+        var dpt = map.project(ll, targetZoom);
+        if (sideOpen) dpt.x -= 160;
+        map.smoothFlyTo(map.unproject(dpt, targetZoom), targetZoom, {
+            duration: 0.48,
+            onEnd: function () { marker.openPopup(); }
+        });
     };
 
     var lastShownItems = [];
@@ -1011,27 +1091,50 @@
     }
 
     var CATEGORY_LAYERS = {
-        WARUNG: ['layer_Tititk_Warung_10', 'layer_Buffer_Warung_300m_6'],
-        ALFAMART: ['layer_Titik_Alfamart_13', 'layer_Buffer_Alfamart_500m_9'],
-        INDOMARET: ['layer_Titik_Indomaret_12', 'layer_Buffer_Indomaret_500m_8'],
-        MINIMARKET: ['layer_Titik_Minimarket_Alternatif_11', 'layer_Buffer_Minimarket_Alternatif_500m_7']
+        WARUNG: { point: 'layer_Tititk_Warung_10', buffer: 'layer_Buffer_Warung_300m_6' },
+        ALFAMART: { point: 'layer_Titik_Alfamart_13', buffer: 'layer_Buffer_Alfamart_500m_9' },
+        INDOMARET: { point: 'layer_Titik_Indomaret_12', buffer: 'layer_Buffer_Indomaret_500m_8' },
+        MINIMARKET: { point: 'layer_Titik_Minimarket_Alternatif_11', buffer: 'layer_Buffer_Minimarket_Alternatif_500m_7' }
     };
     var layerUserOn = {};
+    var layerCheckboxes = {};
     document.querySelectorAll('#rpanel input[data-layer]').forEach(function (cb) {
         layerUserOn[cb.dataset.layer] = cb.checked;
+        layerCheckboxes[cb.dataset.layer] = cb;
     });
 
+    function syncSingleLayer(name, want) {
+        var l = window[name];
+        var changedToOn = false;
+        if (l) {
+            if (want && !map.hasLayer(l)) {
+                map.addLayer(l);
+                changedToOn = true;
+            } else if (!want && map.hasLayer(l)) {
+                map.removeLayer(l);
+            }
+        }
+        if (layerCheckboxes[name]) layerCheckboxes[name].checked = !!want;
+        return changedToOn;
+    }
+
     function syncJenisLayers() {
+        var bufferAdded = false;
         Object.keys(CATEGORY_LAYERS).forEach(function (cat) {
-            var showCat = !filterJenis || filterJenis === cat;
-            CATEGORY_LAYERS[cat].forEach(function (name) {
-                var l = window[name];
-                if (!l) return;
-                var want = showCat && !!layerUserOn[name];
-                if (want && !map.hasLayer(l)) map.addLayer(l);
-                else if (!want && map.hasLayer(l)) map.removeLayer(l);
-            });
+            var pair = CATEGORY_LAYERS[cat];
+            var wantPoint, wantBuffer;
+            if (filterJenis) {
+                var isSelected = filterJenis === cat;
+                wantPoint = isSelected;
+                wantBuffer = isSelected;
+            } else {
+                wantPoint = !!layerUserOn[pair.point];
+                wantBuffer = !!layerUserOn[pair.buffer];
+            }
+            syncSingleLayer(pair.point, wantPoint);
+            if (syncSingleLayer(pair.buffer, wantBuffer)) bufferAdded = true;
         });
+        if (bufferAdded) updateBufferStyles();
 
         document.querySelectorAll('.rp-stat-box[data-stat-jenis]').forEach(function (el) {
             var key = el.dataset.statJenis;
@@ -1100,11 +1203,16 @@
                 paddingTopLeft: [18, 62],
                 paddingBottomRight: [18, sheetH + 16],
                 maxZoom: 16,
-                duration: 0.65,
-                easeLinearity: 0.25
+                duration: 0.54
             };
         }
-        return { padding: [56, 56], maxZoom: 16, duration: 0.65, easeLinearity: 0.25 };
+        var sideOpen = !document.body.classList.contains('panel-closed');
+        return {
+            paddingTopLeft: [sideOpen ? 360 : 68, 60],
+            paddingBottomRight: [252, 60],
+            maxZoom: 16,
+            duration: 0.54
+        };
     }
 
     window._onSelectKel = function (feature, layer) {
@@ -1122,7 +1230,7 @@
         renderGeraiList();
         syncJenisLayers();
         syncGeraiHighlight();
-        map.flyToBounds(layer.getBounds(), getKelFitOpts());
+        map.smoothFlyToBounds(layer.getBounds(), getKelFitOpts());
     };
 
     wilSelect.onchange = function () {
@@ -1188,7 +1296,8 @@
     function findCategoryByLayer(layerName) {
         var keys = Object.keys(CATEGORY_LAYERS);
         for (var i = 0; i < keys.length; i++) {
-            if (CATEGORY_LAYERS[keys[i]].indexOf(layerName) !== -1) return keys[i];
+            var pair = CATEGORY_LAYERS[keys[i]];
+            if (pair.point === layerName || pair.buffer === layerName) return keys[i];
         }
         return '';
     }

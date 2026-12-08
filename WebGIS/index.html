@@ -6,6 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="theme-color" id="metaThemeColor" content="#0b111d">
         <link rel="stylesheet" href="css/leaflet.css">
         <link rel="stylesheet" href="css/qgis2web.css">
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +17,10 @@
         <script>
             try {
                 var savedTheme = localStorage.getItem('zg-theme-v3');
-                document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light' : 'dark');
+                var isLight = savedTheme === 'light';
+                document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+                var mt = document.getElementById('metaThemeColor');
+                if (mt) mt.setAttribute('content', isLight ? '#f6f9fc' : '#0b111d');
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
@@ -52,10 +56,6 @@
                         <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
                             <svg class="ic ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                             <svg class="ic ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-                        </button>
-                        <button class="btn-nav enter" type="button">
-                            <span>Buka Peta</span>
-                            <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </button>
                     </div>
                 </div>
@@ -111,16 +111,12 @@
                                 </div>
                                 <span class="mp-coord mono">-3.319° S, 114.590° E</span>
                             </div>
-                            <div class="mp-canvas-wrap" title="Klik untuk membuka peta interaktif">
+                            <div class="mp-canvas-wrap">
                                 <div class="mp-compass" aria-hidden="true" title="Utara">
                                     <span class="mono">U</span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l4.5 14-4.5-3-4.5 3L12 3Z" fill="var(--accent)"/><path d="M12 14l4.5 3L12 21l-4.5-4 4.5-3Z" fill="currentColor" opacity="0.28"/></svg>
                                 </div>
                                 <svg id="heroMapSvg" class="mp-svg" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-                                <div class="mp-hover-cta" aria-hidden="true">
-                                    <span>Jelajahi Peta Interaktif</span>
-                                    <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                </div>
                                 <div class="mp-scale" aria-hidden="true">
                                     <span class="mp-scale-bar"></span>
                                     <span class="mono">500&thinsp;m</span>
@@ -187,7 +183,7 @@
                             <div class="ins-head">
                                 <div>
                                     <h3>5 Kelurahan Terpadat</h3>
-                                    <p>Klik kelurahan untuk langsung menyorot di peta</p>
+                                    <p>Lima kelurahan dengan jumlah gerai terbanyak</p>
                                 </div>
                             </div>
                             <div class="ins-rank" id="landTopKel"></div>
@@ -218,7 +214,7 @@
                         </article>
                     </div>
 
-                    <div class="cta-banner reveal" style="--d:0.1s">
+                    <div class="cta-banner reveal" style="--d:0.08s">
                         <div class="cta-banner-copy">
                             <h3>Siap menjelajahi peta ritel Banjarmasin?</h3>
                             <p>Buka kanvas peta interaktif untuk menyaring kategori gerai, menyalakan zona buffer, dan membandingkan sebaran antar kelurahan.</p>
@@ -509,7 +505,8 @@
                 this._boundGestureStart = function (e) { self._onGestureStart(e); };
                 this._boundGestureChange = function (e) { self._onGestureChange(e); };
                 this._boundGestureEnd = function (e) { self._onGestureEnd(e); };
-                this._boundInterrupt = function () { self._onInterrupt(); };
+                this._boundInterrupt = function (e) { self._onInterrupt(e); };
+                this._boundDblClick = function (e) { self._onDblClick(e); };
                 this._boundVisibility = function () {
                     if (document.hidden) self._onInterrupt();
                 };
@@ -523,6 +520,7 @@
                 c.addEventListener('gesturestart', this._boundGestureStart, { passive: false });
                 c.addEventListener('gesturechange', this._boundGestureChange, { passive: false });
                 c.addEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                c.addEventListener('dblclick', this._boundDblClick, { passive: false });
                 c.addEventListener('mousedown', this._boundInterrupt, { passive: true });
                 c.addEventListener('touchstart', this._boundInterrupt, { passive: true });
                 this._map.on('movestart', this._onExternalMoveStart, this);
@@ -535,6 +533,7 @@
                 c.removeEventListener('gesturestart', this._boundGestureStart, { passive: false });
                 c.removeEventListener('gesturechange', this._boundGestureChange, { passive: false });
                 c.removeEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                c.removeEventListener('dblclick', this._boundDblClick, { passive: false });
                 c.removeEventListener('mousedown', this._boundInterrupt, { passive: true });
                 c.removeEventListener('touchstart', this._boundInterrupt, { passive: true });
                 this._map.off('movestart', this._onExternalMoveStart, this);
@@ -598,16 +597,29 @@
                 this._lastGestureScale = 1;
             },
 
-            _applyZoomDelta: function (deltaZ, e, isPinch) {
+            _onDblClick: function (e) {
+                if (e.target && e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                this.zoomBy(e.shiftKey ? -1 : 1, this._map.mouseEventToContainerPoint(e));
+            },
+
+            zoomBy: function (deltaZ, anchorPoint) {
+                this._applyZoomDelta(deltaZ, anchorPoint || null, false);
+            },
+
+            _applyZoomDelta: function (deltaZ, evOrPt, isPinch) {
                 var map = this._map;
                 if (map._animatingZoom && map._onZoomTransitionEnd) {
                     map._onZoomTransitionEnd();
                 }
                 map._stop();
 
-                var pt = (e && typeof e.clientX === 'number' && (e.clientX || e.clientY))
-                    ? map.mouseEventToContainerPoint(e)
-                    : map.getSize().divideBy(2);
+                var pt = (evOrPt && typeof evOrPt.x === 'number' && typeof evOrPt.y === 'number')
+                    ? evOrPt
+                    : ((evOrPt && typeof evOrPt.clientX === 'number' && (evOrPt.clientX || evOrPt.clientY))
+                        ? map.mouseEventToContainerPoint(evOrPt)
+                        : map.getSize().divideBy(2));
 
                 var baseTarget = this._zooming ? this._targetZoom : map.getZoom();
                 var nextTarget = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), baseTarget + deltaZ));
@@ -693,7 +705,8 @@
                 this._map._moveEnd(true);
             },
 
-            _onInterrupt: function () {
+            _onInterrupt: function (e) {
+                if (e && e.target && e.target.closest && e.target.closest('.leaflet-control-zoom')) return;
                 if (this._zooming) this._finish();
             },
 
@@ -715,12 +728,177 @@
             zoomSnap: 0,
             zoomDelta: IS_MOBILE ? 1 : 0.75,
             scrollWheelZoom: false,
+            doubleClickZoom: false,
+            bounceAtZoomLimits: false,
             smoothWheelZoom: true,
             fadeAnimation: false,
             zoomAnimationThreshold: 4,
             maxBounds: [[-3.68, 114.24], [-3.06, 114.94]],
             maxBoundsViscosity: 0.45
         });
+
+        /* Rute zoomIn/zoomOut (+ / - tombol & keyboard) lewat rAF agar tidak ada bounce CSS transition Leaflet */
+        var _origZoomIn = map.zoomIn;
+        var _origZoomOut = map.zoomOut;
+        map.zoomIn = function (delta, opts) {
+            if (opts && opts.animate === false) return _origZoomIn.call(this, delta, opts);
+            var d = typeof delta === 'number' ? delta : (this.options.zoomDelta || 0.75);
+            if (this.smoothWheelZoom && this.smoothWheelZoom.enabled()) {
+                this.smoothWheelZoom.zoomBy(d);
+                return this;
+            }
+            return _origZoomIn.call(this, delta, opts);
+        };
+        map.zoomOut = function (delta, opts) {
+            if (opts && opts.animate === false) return _origZoomOut.call(this, delta, opts);
+            var d = typeof delta === 'number' ? delta : (this.options.zoomDelta || 0.75);
+            if (this.smoothWheelZoom && this.smoothWheelZoom.enabled()) {
+                this.smoothWheelZoom.zoomBy(-d);
+                return this;
+            }
+            return _origZoomOut.call(this, delta, opts);
+        };
+
+        /* Unified 60/120fps GPU rAF camera fly animator (menggantikan Leaflet flyTo/flyToBounds yang patah) */
+        (function () {
+            var rafId = null;
+            var active = false;
+            var moving = false;
+            var pendingEnd = null;
+            var origStop = map._stop;
+
+            map._cancelSmoothFly = function (fireEnd) {
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                if (active) {
+                    active = false;
+                    map._smoothZooming = false;
+                    if (fireEnd && moving) {
+                        moving = false;
+                        map._moveEnd(true);
+                    }
+                }
+                moving = false;
+                pendingEnd = null;
+            };
+
+            map._stop = function () {
+                map._cancelSmoothFly(false);
+                return origStop.apply(this, arguments);
+            };
+
+            var container = map.getContainer();
+            var interruptFly = function () {
+                if (active) map._cancelSmoothFly(true);
+            };
+            container.addEventListener('mousedown', interruptFly, { passive: true });
+            container.addEventListener('touchstart', interruptFly, { passive: true });
+
+            map.smoothFlyTo = function (targetCenter, targetZoom, opts) {
+                opts = opts || {};
+                if (this.smoothWheelZoom && this.smoothWheelZoom._zooming) {
+                    this.smoothWheelZoom._cancelTimers();
+                    this.smoothWheelZoom._zooming = false;
+                }
+                this._cancelSmoothFly(false);
+                if (this._animatingZoom && this._onZoomTransitionEnd) {
+                    this._onZoomTransitionEnd();
+                }
+                origStop.call(this);
+
+                var endZoom = Math.max(this.getMinZoom(), Math.min(this.getMaxZoom(),
+                    typeof targetZoom === 'number' ? targetZoom : this.getZoom()));
+                var endCenter = L.latLng(targetCenter);
+                if (this.options.maxBounds) {
+                    endCenter = this._limitCenter(endCenter, endZoom, this.options.maxBounds);
+                }
+
+                var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                if (opts.animate === false || reduceMotion) {
+                    this.setView(endCenter, endZoom, { animate: false });
+                    if (typeof opts.onEnd === 'function') opts.onEnd();
+                    return this;
+                }
+
+                var startCenter = this.getCenter();
+                var startZoom = this.getZoom();
+                var p0 = this.project(startCenter, startZoom);
+                var p1 = this.project(endCenter, startZoom);
+                var dz = endZoom - startZoom;
+                if (Math.abs(dz) < 0.01 && p0.distanceTo(p1) < 2) {
+                    this.setView(endCenter, endZoom, { animate: false });
+                    if (typeof opts.onEnd === 'function') opts.onEnd();
+                    return this;
+                }
+
+                var durationMs = Math.max(320, Math.min(800, Math.round((opts.duration || 0.56) * 1000)));
+                var denom = Math.abs(dz) >= 0.01 ? (Math.pow(2, -dz) - 1) : 1;
+                var renderedZoom = startZoom;
+                var startTs = 0;
+                var lastRefresh = 0;
+
+                active = true;
+                moving = false;
+                pendingEnd = typeof opts.onEnd === 'function' ? opts.onEnd : null;
+                this._smoothZooming = true;
+
+                function step(now) {
+                    rafId = null;
+                    if (!active) return;
+
+                    var rawT = Math.min(1, Math.max(0, (now - startTs) / durationMs));
+                    var ease = rawT < 0.5
+                        ? (4 * rawT * rawT * rawT)
+                        : (1 - Math.pow(-2 * rawT + 2, 3) / 2);
+                    var curZ = startZoom + dz * ease;
+                    var w = Math.abs(dz) < 0.01 ? ease : ((Math.pow(2, startZoom - curZ) - 1) / denom);
+                    var curPx = L.point(p0.x + (p1.x - p0.x) * w, p0.y + (p1.y - p0.y) * w);
+                    var curCenter = map.unproject(curPx, startZoom);
+
+                    map._move(curCenter, curZ, { pinch: true, round: false });
+
+                    if (rawT < 0.84 && (now - lastRefresh > 120) && (renderedZoom - curZ >= 0.62)) {
+                        lastRefresh = now;
+                        renderedZoom = curZ;
+                        map._moveEnd(true);
+                        map._moveStart(true, false);
+                    }
+
+                    if (rawT < 1) {
+                        rafId = requestAnimationFrame(step);
+                    } else {
+                        var doneCb = pendingEnd;
+                        active = false;
+                        moving = false;
+                        pendingEnd = null;
+                        map._smoothZooming = false;
+                        map._move(endCenter, endZoom, { pinch: true, round: false });
+                        map._moveEnd(true);
+                        if (doneCb) doneCb();
+                    }
+                }
+
+                rafId = requestAnimationFrame(function (t0) {
+                    rafId = null;
+                    if (!active) return;
+                    startTs = t0;
+                    lastRefresh = t0;
+                    moving = true;
+                    map._moveStart(true, false);
+                    step(t0);
+                });
+
+                return this;
+            };
+
+            map.smoothFlyToBounds = function (bounds, opts) {
+                opts = opts || {};
+                var target = this._getBoundsCenterZoom(bounds, opts);
+                return this.smoothFlyTo(target.center, target.zoom, opts);
+            };
+        })();
 
         function getDefaultFitOpts() {
             var wide = window.innerWidth > 760;
@@ -733,9 +911,10 @@
                     paddingBottomRight: [16, sheetH + 16]
                 };
             }
+            var sideOpen = !(document.body && document.body.classList.contains('panel-closed'));
             return {
-                paddingTopLeft: [28, 32],
-                paddingBottomRight: [276, 40]
+                paddingTopLeft: [sideOpen ? 352 : 64, 36],
+                paddingBottomRight: [252, 44]
             };
         }
         function fitDefaultView(animate) {
@@ -746,8 +925,8 @@
             ));
             map.setMinZoom(Math.max(10, z - 0.5));
             if (animate) {
-                opts.duration = 0.65;
-                map.flyToBounds(DEFAULT_BOUNDS, opts);
+                opts.duration = 0.56;
+                map.smoothFlyToBounds(DEFAULT_BOUNDS, opts);
             } else {
                 map.fitBounds(DEFAULT_BOUNDS, opts);
             }
@@ -839,11 +1018,11 @@
             return {
                 pane: 'pane_basemap_bjm',
                 stroke: true,
-                color: light ? 'rgba(92,74,58,0.28)' : 'rgba(245,158,11,0.28)',
+                color: light ? 'rgba(15,23,42,0.16)' : 'rgba(45,212,191,0.22)',
                 weight: 1.2,
                 fill: true,
-                fillOpacity: light ? 0.28 : 0.78,
-                fillColor: light ? '#6b5746' : '#26211c',
+                fillOpacity: light ? 0.22 : 0.86,
+                fillColor: light ? '#64748b' : '#060c16',
                 smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
@@ -878,7 +1057,7 @@
                 stroke: false,
                 fill: true,
                 fillOpacity: 1,
-                fillColor: light ? '#ffffff' : '#1b1e25',
+                fillColor: light ? '#ffffff' : '#152032',
                 smoothFactor: IS_MOBILE ? 3.5 : 2.8,
                 interactive: false
             };
@@ -1005,7 +1184,7 @@
                         window._focusGeraiMarker(hitMarker);
                     } else {
                         hitMarker.openPopup();
-                        map.flyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.5 });
+                        map.smoothFlyTo(hitMarker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.48 });
                     }
                     return;
                 }
@@ -1137,14 +1316,14 @@
             return {
                 pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
-                color: light ? '#232323' : '#ef4444',
+                color: light ? '#232323' : '#f87171',
                 dashArray: '',
                 lineCap: 'round',
                 lineJoin: 'round',
                 weight: 1.1,
                 fill: true,
                 fillOpacity: 0.25,
-                fillColor: 'rgb(214,40,40)',
+                fillColor: 'rgb(220,38,38)',
                 interactive: false
             };
         }
@@ -1162,7 +1341,7 @@
                 weight: 1.1,
                 fill: true,
                 fillOpacity: 0.25,
-                fillColor: 'rgb(0,119,182)',
+                fillColor: 'rgb(2,132,199)',
                 interactive: false
             };
         }
@@ -1173,14 +1352,14 @@
             return {
                 pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
-                color: light ? '#232323' : '#2dd4bf',
+                color: light ? '#232323' : '#4ade80',
                 dashArray: '',
                 lineCap: 'round',
                 lineJoin: 'round',
                 weight: 1.1,
                 fill: true,
                 fillOpacity: 0.25,
-                fillColor: 'rgb(42,157,143)',
+                fillColor: 'rgb(22,163,74)',
                 interactive: false
             };
         }
@@ -1191,14 +1370,14 @@
             return {
                 pane: 'pane_buffers',
                 opacity: light ? 0.55 : 0.65,
-                color: light ? '#232323' : '#c47b3b',
+                color: light ? '#232323' : '#d98a45',
                 dashArray: '',
                 lineCap: 'round',
                 lineJoin: 'round',
                 weight: 1.1,
                 fill: true,
                 fillOpacity: 0.25,
-                fillColor: 'rgb(141,85,36)',
+                fillColor: 'rgb(154,91,37)',
                 interactive: false
             };
         }
@@ -1255,7 +1434,7 @@
                 if (z < 12.2) {
                     ctx.beginPath();
                     ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
-                    ctx.fillStyle = layer.options.fallbackColor || '#f59e0b';
+                    ctx.fillStyle = layer.options.fallbackColor || '#0f766e';
                     ctx.fill();
                     ctx.lineWidth = 1.5;
                     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
@@ -1283,7 +1462,7 @@
                 } else {
                     ctx.beginPath();
                     ctx.arc(pt.x, pt.y, Math.max(3, Math.min(w, h) * 0.24), 0, Math.PI * 2);
-                    ctx.fillStyle = layer.options.fallbackColor || '#f59e0b';
+                    ctx.fillStyle = layer.options.fallbackColor || '#0f766e';
                     ctx.fill();
                 }
                 ctx.restore();
@@ -1434,16 +1613,16 @@
         }
 
         var layer_Tititk_Warung_10 = createGeraiLayer(json_Tititk_Warung_10, {
-            cls: 'warung', dot: 'warung', label: 'Warung tradisional', radius: '300\u2009m', icon: 'markers/logo_warung.jpg', wide: false, color: '#b46b2c'
+            cls: 'warung', dot: 'warung', label: 'Warung tradisional', radius: '300\u2009m', icon: 'markers/logo_warung.jpg', wide: false, color: '#9a5b25'
         });
         var layer_Titik_Minimarket_Alternatif_11 = createGeraiLayer(json_Titik_Minimarket_Alternatif_11, {
-            cls: 'minimarket', dot: 'mini', label: 'Minimarket alternatif', radius: '500\u2009m', icon: 'markers/logo_minimarket.png', wide: false, color: '#2a9d8f'
+            cls: 'minimarket', dot: 'mini', label: 'Minimarket alternatif', radius: '500\u2009m', icon: 'markers/logo_minimarket.png', wide: false, color: '#16a34a'
         });
         var layer_Titik_Indomaret_12 = createGeraiLayer(json_Titik_Indomaret_12, {
-            cls: 'indomaret', dot: 'indo', label: 'Indomaret', radius: '500\u2009m', icon: 'markers/logo_indomaret.png', wide: true, color: '#0077b6'
+            cls: 'indomaret', dot: 'indo', label: 'Indomaret', radius: '500\u2009m', icon: 'markers/logo_indomaret.png', wide: true, color: '#0284c7'
         });
         var layer_Titik_Alfamart_13 = createGeraiLayer(json_Titik_Alfamart_13, {
-            cls: 'alfamart', dot: 'alfa', label: 'Alfamart', radius: '500\u2009m', icon: 'markers/logo_alfamart.png', wide: true, color: '#d62828'
+            cls: 'alfamart', dot: 'alfa', label: 'Alfamart', radius: '500\u2009m', icon: 'markers/logo_alfamart.png', wide: true, color: '#dc2626'
         });
         </script>
         <script src="./custom_code/custom.js"></script>
