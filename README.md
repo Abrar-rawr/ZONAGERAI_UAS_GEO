@@ -6,7 +6,7 @@ Proyek ini disusun untuk memenuhi **Ujian Akhir Semester (UAS) Mata Kuliah Geoin
 
 **Live WebGIS (Vercel):** https://zonagerai.vercel.app/
 
-[Peta%20Tematik/Peta_Overlay.png]
+<img src="Peta%20Tematik/Peta_Overlay.png" alt="Peta Overlay Jangkauan Layanan ZonaGerai" width="100%">
 
 ## Fitur Utama WebGIS
 
