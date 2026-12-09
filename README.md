@@ -109,7 +109,7 @@ Buka `Proyek UAS.qgz` menggunakan QGIS 3.x.
 
 Dokumentasi dan hasil pengujian fungsional WebGIS tersedia pada [Pengujian_BlackBox_ZonaGerai.xlsx](Pengujian_BlackBox_ZonaGerai.xlsx):
 - **Cakupan:** 32 skenario uji (`BB-01` – `BB-32`) yang mencakup 8 modul (Landing Page, Navigasi & Interaksi Peta, Zonasi & Spotlight Kelurahan, Filter Kategori & Sinkronisasi Buffer, Pencarian & Daftar Gerai, Popup Detail & Rute Google Maps, Kontrol Layer & Legenda, serta Tema & Responsivitas Desktop/Mobile).
-- **Ringkasan hasil uji browser langsung** (Desktop `1440×900` & Mobile `375×812`): `29` skenario **Sesuai** (`90.6%`) dan `3` temuan **Tidak Sesuai** (`BB-03`, `BB-05`, `BB-25`), lengkap dengan rekap otomatis berbasis rumus di sheet `Ringkasan`.
+- **Ringkasan hasil uji ulang browser langsung** (9 Desember 2026, Desktop `1440×900` & Mobile `375×812`): `31` skenario **Sesuai** (`96.9%`) dan `1` temuan **Tidak Sesuai** (`BB-25`, tombol tutup popup pada viewport mobile tertindih kontrol peta `#toppills`), lengkap dengan rekap otomatis berbasis rumus di sheet `Ringkasan`.
 
 ## Keamanan & Konfigurasi
 WebGIS berjalan 100% statis di sisi klien tanpa API key atau password. File `.env.example` disediakan sebagai template standar apabila ke depannya ditambahkan layanan peta eksternal.
