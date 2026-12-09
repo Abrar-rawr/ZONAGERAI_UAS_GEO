@@ -517,9 +517,11 @@
             addHooks: function () {
                 var c = this._map._container;
                 c.addEventListener('wheel', this._boundWheel, { passive: false });
-                c.addEventListener('gesturestart', this._boundGestureStart, { passive: false });
-                c.addEventListener('gesturechange', this._boundGestureChange, { passive: false });
-                c.addEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                if (!IS_MOBILE) {
+                    c.addEventListener('gesturestart', this._boundGestureStart, { passive: false });
+                    c.addEventListener('gesturechange', this._boundGestureChange, { passive: false });
+                    c.addEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                }
                 c.addEventListener('dblclick', this._boundDblClick, { passive: false });
                 c.addEventListener('mousedown', this._boundInterrupt, { passive: true });
                 c.addEventListener('touchstart', this._boundInterrupt, { passive: true });
@@ -530,9 +532,11 @@
             removeHooks: function () {
                 var c = this._map._container;
                 c.removeEventListener('wheel', this._boundWheel, { passive: false });
-                c.removeEventListener('gesturestart', this._boundGestureStart, { passive: false });
-                c.removeEventListener('gesturechange', this._boundGestureChange, { passive: false });
-                c.removeEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                if (!IS_MOBILE) {
+                    c.removeEventListener('gesturestart', this._boundGestureStart, { passive: false });
+                    c.removeEventListener('gesturechange', this._boundGestureChange, { passive: false });
+                    c.removeEventListener('gestureend', this._boundGestureEnd, { passive: false });
+                }
                 c.removeEventListener('dblclick', this._boundDblClick, { passive: false });
                 c.removeEventListener('mousedown', this._boundInterrupt, { passive: true });
                 c.removeEventListener('touchstart', this._boundInterrupt, { passive: true });
@@ -615,7 +619,7 @@
                 }
                 map._stop();
 
-                var pt = (evOrPt && typeof evOrPt.x === 'number' && typeof evOrPt.y === 'number')
+                var pt = (evOrPt instanceof L.Point)
                     ? evOrPt
                     : ((evOrPt && typeof evOrPt.clientX === 'number' && (evOrPt.clientX || evOrPt.clientY))
                         ? map.mouseEventToContainerPoint(evOrPt)
