@@ -720,17 +720,26 @@
             document.body.classList.add('in-map');
             map.invalidateSize();
             if (!location.hash) {
-                var opts = getDefaultFitOpts();
-                var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
-                    opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
-                    opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
-                ));
-                map.setMinZoom(Math.max(10, z - 0.5));
-                map.setView([-3.324, 114.59], Math.max(10, z - 0.8), { animate: false });
-                setTimeout(function () {
-                    opts.duration = 0.72;
-                    map.smoothFlyToBounds(DEFAULT_BOUNDS, opts);
-                }, 60);
+                if (window.innerWidth > 760 && typeof getDefaultDesktopView === 'function') {
+                    var dv = getDefaultDesktopView();
+                    map.setMinZoom(Math.max(10, Math.min(dv.zoom - 1.4, 12)));
+                    map.setView(dv.center, Math.max(10, dv.zoom - 0.55), { animate: false });
+                    setTimeout(function () {
+                        map.smoothFlyTo(dv.center, dv.zoom, { duration: 0.72 });
+                    }, 60);
+                } else {
+                    var opts = getDefaultFitOpts();
+                    var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
+                        opts.paddingTopLeft[0] + opts.paddingBottomRight[0],
+                        opts.paddingTopLeft[1] + opts.paddingBottomRight[1]
+                    ));
+                    map.setMinZoom(Math.max(10, z - 0.5));
+                    map.setView([-3.324, 114.59], Math.max(10, z - 0.8), { animate: false });
+                    setTimeout(function () {
+                        opts.duration = 0.72;
+                        map.smoothFlyToBounds(DEFAULT_BOUNDS, opts);
+                    }, 60);
+                }
             }
             updateMapHud();
         }, 200);

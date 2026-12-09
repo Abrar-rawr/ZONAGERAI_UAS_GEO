@@ -900,6 +900,24 @@
             };
         })();
 
+        var DEFAULT_DESKTOP_CENTER = [-3.3255, 114.5855];
+        var DEFAULT_DESKTOP_ZOOM = 13.4;
+        function getDefaultDesktopView() {
+            var h = window.innerHeight || 900;
+            var z = DEFAULT_DESKTOP_ZOOM;
+            if (h < 760) {
+                z = Math.max(12.2, DEFAULT_DESKTOP_ZOOM - Math.log2(820 / Math.max(480, h)));
+            }
+            var center = L.latLng(DEFAULT_DESKTOP_CENTER);
+            var sideOpen = !(document.body && document.body.classList.contains('panel-closed'));
+            if (!sideOpen) {
+                var pt = map.project(center, z);
+                pt.x += 160;
+                center = map.unproject(pt, z);
+            }
+            return { center: center, zoom: Number(z.toFixed(2)) };
+        }
+
         function getDefaultFitOpts() {
             var wide = window.innerWidth > 760;
             if (!wide) {
@@ -918,6 +936,16 @@
             };
         }
         function fitDefaultView(animate) {
+            if (window.innerWidth > 760) {
+                var view = getDefaultDesktopView();
+                map.setMinZoom(Math.max(10, Math.min(view.zoom - 1.4, 12)));
+                if (animate) {
+                    map.smoothFlyTo(view.center, view.zoom, { duration: 0.56 });
+                } else {
+                    map.setView(view.center, view.zoom, { animate: false });
+                }
+                return;
+            }
             var opts = getDefaultFitOpts();
             var z = map.getBoundsZoom(DEFAULT_BOUNDS, false, L.point(
                 opts.paddingTopLeft[0] + opts.paddingBottomRight[0],

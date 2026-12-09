@@ -73,6 +73,7 @@ Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proye
 - `Buffer/` — GeoPackage buffer 300 m dan 500 m.
 - `Peta Tematik/` — 5 peta tematik hasil layout QGIS (PNG).
 - `Proyek UAS.qgz` — File proyek utama QGIS.
+- `Pengujian_BlackBox_ZonaGerai.xlsx` — Dokumen pengujian fungsional metode Black-Box (32 skenario pada 8 modul, desktop & mobile).
 - `vercel.json`, `requirements.txt`, `.env.example`, `.gitignore` — File konfigurasi dan dependensi.
 
 ## Dependensi & Perangkat Lunak
@@ -103,6 +104,12 @@ Hasil GeoJSON bersih dan ringkasan statistik akan tersimpan di `scripts/output/`
 
 ### 4. Membuka Proyek QGIS
 Buka `Proyek UAS.qgz` menggunakan QGIS 3.x.
+
+## Pengujian (Black-Box Testing)
+
+Dokumentasi dan hasil pengujian fungsional WebGIS tersedia pada [Pengujian_BlackBox_ZonaGerai.xlsx](Pengujian_BlackBox_ZonaGerai.xlsx):
+- **Cakupan:** 32 skenario uji (`BB-01` – `BB-32`) yang mencakup 8 modul (Landing Page, Navigasi & Interaksi Peta, Zonasi & Spotlight Kelurahan, Filter Kategori & Sinkronisasi Buffer, Pencarian & Daftar Gerai, Popup Detail & Rute Google Maps, Kontrol Layer & Legenda, serta Tema & Responsivitas Desktop/Mobile).
+- **Ringkasan hasil uji browser langsung** (Desktop `1440×900` & Mobile `375×812`): `29` skenario **Sesuai** (`90.6%`) dan `3` temuan **Tidak Sesuai** (`BB-03`, `BB-05`, `BB-25`), lengkap dengan rekap otomatis berbasis rumus di sheet `Ringkasan`.
 
 ## Keamanan & Konfigurasi
 WebGIS berjalan 100% statis di sisi klien tanpa API key atau password. File `.env.example` disediakan sebagai template standar apabila ke depannya ditambahkan layanan peta eksternal.

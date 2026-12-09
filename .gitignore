@@ -24,3 +24,6 @@ scripts/output/
 # File sementara QGIS
 *.qgz~
 *.qgs~
+
+# File sementara Microsoft Office
+~$*
