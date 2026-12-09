@@ -8,13 +8,42 @@ Proyek ini disusun untuk memenuhi **Ujian Akhir Semester (UAS) Mata Kuliah Geoin
 
 <img src="Peta%20Tematik/Peta_Overlay.png" alt="Peta Overlay Jangkauan Layanan ZonaGerai" width="100%">
 
+<details>
+<summary><strong>Lihat 4 Peta Tematik per Kategori</strong></summary>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Peta%20Tematik/Peta_Sebaran_Warung_300m_Banjarmasin.png" alt="Peta Sebaran Warung Tradisional 300m Kota Banjarmasin" width="100%">
+      <br><sub><strong>Warung Tradisional · Buffer 300 m</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="Peta%20Tematik/Peta_Sebaran_Alfamart_500m_Banjarmasin.png" alt="Peta Sebaran Alfamart 500m Kota Banjarmasin" width="100%">
+      <br><sub><strong>Alfamart · Buffer 500 m</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Peta%20Tematik/Peta_Sebaran_Indomaret_500m_Banjarmasin.png" alt="Peta Sebaran Indomaret 500m Kota Banjarmasin" width="100%">
+      <br><sub><strong>Indomaret · Buffer 500 m</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="Peta%20Tematik/Peta_Sebaran_Minimarket_Alternatif_500m_Banjarmasin.png" alt="Peta Sebaran Minimarket Alternatif 500m Kota Banjarmasin" width="100%">
+      <br><sub><strong>Minimarket Alternatif · Buffer 500 m</strong></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
 ## Fitur Utama WebGIS
 
-- **Landing Page & Pratinjau Peta Live SVG**: Pratinjau sebaran gerai di atas 52 kelurahan berwarna peta tematik beserta ringkasan proporsi ritel modern vs. warung.
-- **Mode Gelap & Mode Terang**: Transisi tema melingkar (*View Transitions API*) dengan basemap batas kecamatan berbayang 3D.
-- **Zonasi & Spotlight Kecamatan**: Klik kecamatan pada peta atau pilih lewat dropdown untuk memusatkan tampilan dan menyaring daftar gerai.
-- **Filter Kategori & Pencarian Cepat**: Saring gerai berdasarkan kategori maupun kata kunci nama/kecamatan.
-- **Kontrol Layer Interaktif**: Nyalakan/matikan titik gerai (logo asli peta tematik), 4 layer buffer (300 m & 500 m), batas kecamatan, dan warna 52 kelurahan.
+- **Landing Page & Pratinjau Peta Live SVG**: Pratinjau interaktif 52 kelurahan dengan animasi gelombang radius sesuai buffer tiap kategori (300 m & 500 m), ringkasan distribusi 5 kecamatan, dan peringkat 5 kelurahan terpadat.
+- **Zonasi & Spotlight per Kelurahan**: Klik langsung kelurahan pada peta atau pilih lewat dropdown terkelompok per kecamatan untuk menyorot batas wilayah dan memfokuskan daftar serta komposisi gerai.
+- **Filter Kategori & Sinkronisasi Buffer Otomatis**: Memilih satu kategori (`Warung`, `Alfamart`, `Indomaret`, `Minimarket`) otomatis mengaktifkan titik lokasi beserta radius buffernya; pada mode `Semua`, buffer mengikuti toggle manual pengguna di tab Layer.
+- **Pencarian Cepat & Rute Google Maps**: Saring gerai berdasarkan nama atau kelurahan, lihat detail koordinat dan zona layanan di popup, lalu klik **Buka Rute di Google Maps** untuk navigasi langsung dari lokasi pengguna.
+- **Tema River-Teal & Atlas Slate (Mode Gelap & Terang)**: Transisi tema melingkar (*View Transitions API*) lengkap dengan instrumen kartografi (kompas, skala dinamis, koordinat & level zoom).
+- **Performa & Responsivitas Desktop + Mobile**: Kanvas marker dan poligon berakselerasi GPU dengan zoom wheel/trackpad kontinu di desktop serta panel *bottom sheet* 3 tahap (*Peek / Half / Full*) yang ramah jempol di perangkat mobile.
 
 ## Cakupan Data & Skema Atribut
 
