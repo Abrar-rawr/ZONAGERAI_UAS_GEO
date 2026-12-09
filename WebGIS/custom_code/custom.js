@@ -983,6 +983,15 @@
         if (!marker) return;
         var ll = marker.getLatLng();
         var targetZoom = Math.max(map.getZoom(), 16);
+        function openFocusedPopup() {
+            var pop = marker.getPopup && marker.getPopup();
+            if (pop && pop.options) {
+                var mobileNow = window.innerWidth <= 760;
+                pop.options.autoPanPaddingTopLeft = mobileNow ? L.point(14, 70) : L.point(340, 24);
+                pop.options.autoPanPaddingBottomRight = mobileNow ? L.point(14, 86) : L.point(24, 60);
+            }
+            marker.openPopup();
+        }
         if (window.innerWidth <= 760) {
             var mode = getSheetMode();
             if (mode === 'tall') {
@@ -990,10 +999,17 @@
                 mode = 'half';
             }
             var pt = map.project(ll, targetZoom);
-            pt.y += mode === 'peek' ? 36 : Math.round(window.innerHeight * 0.24);
+            var targetScreenY;
+            if (mode === 'peek') {
+                targetScreenY = Math.round(window.innerHeight * 0.58);
+            } else {
+                var sheetTop = Math.round(window.innerHeight * 0.46);
+                targetScreenY = Math.max(280, sheetTop - 20);
+            }
+            pt.y += Math.round(window.innerHeight / 2 - targetScreenY);
             map.smoothFlyTo(map.unproject(pt, targetZoom), targetZoom, {
                 duration: 0.48,
-                onEnd: function () { marker.openPopup(); }
+                onEnd: openFocusedPopup
             });
             return;
         }
@@ -1002,7 +1018,7 @@
         if (sideOpen) dpt.x -= 160;
         map.smoothFlyTo(map.unproject(dpt, targetZoom), targetZoom, {
             duration: 0.48,
-            onEnd: function () { marker.openPopup(); }
+            onEnd: openFocusedPopup
         });
     };
 
@@ -1197,6 +1213,7 @@
     }
 
     function resetSelection(flyBack) {
+        if (flyBack) map.closePopup();
         filterWil = '';
         wilSelect.value = '';
         if (openDockLabel) openDockLabel.textContent = 'ZonaGerai';
@@ -1258,6 +1275,7 @@
     var sbqEl = $('sbq');
     var sbqClear = $('sbqClear');
     $('btnResetMap').onclick = function () {
+        map.closePopup();
         if (sbqEl) sbqEl.value = '';
         if (sbqClear) sbqClear.classList.remove('show');
         filterQuery = '';

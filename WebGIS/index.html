@@ -1632,7 +1632,14 @@
                 onEachFeature: function (feature, layer) {
                     layer.bindPopup(function () {
                         return buildGeraiPopup(feature, layer, cfg);
-                    }, { maxWidth: 300, minWidth: 256, maxHeight: 420, offset: [0, -10] });
+                    }, {
+                        maxWidth: 300,
+                        minWidth: 256,
+                        maxHeight: 420,
+                        offset: [0, -10],
+                        autoPanPaddingTopLeft: IS_MOBILE ? L.point(14, 70) : L.point(340, 24),
+                        autoPanPaddingBottomRight: IS_MOBILE ? L.point(14, 86) : L.point(24, 60)
+                    });
                 },
                 pointToLayer: function (feature, latlng) {
                     return new L.CanvasIconMarker(latlng, {
