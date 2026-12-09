@@ -930,7 +930,7 @@
     }
 
     /* Filter state & sidebar list rendering */
-    var filterWil = '', filterJenis = '', filterQuery = '';
+    var filterWil = '', filterJenisSet = new Set(), filterQuery = '';
     var kpList = $('kpList'), kpCount = $('kpCount');
     var rpMixBar = $('rpMixBar'), rpMixWarung = $('rpMixWarung'), rpMixModern = $('rpMixModern');
     var mapActivePill = $('mapActivePill'), mapPillName = $('mapPillName'), mapPillCount = $('mapPillCount');
@@ -1061,12 +1061,13 @@
         if (rpMixWarung) rpMixWarung.textContent = 'Warung ' + pctWarung + '%';
         if (rpMixModern) rpMixModern.textContent = 'Ritel modern ' + pctModern + '% (' + modCount + ')';
 
-        var shown = filterJenis ? matched.filter(function (i) { return i.jenis === filterJenis; }) : matched;
+        var hasJenisFilter = filterJenisSet.size > 0;
+        var shown = hasJenisFilter ? matched.filter(function (i) { return filterJenisSet.has(i.jenis); }) : matched;
         lastShownItems = shown;
         if (kpCount) kpCount.textContent = shown.length;
         if (spTitle) spTitle.textContent = filterWil ? ('Kel. ' + filterWil) : 'Seluruh Banjarmasin';
         if (spSub) {
-            spSub.textContent = filterJenis
+            spSub.textContent = hasJenisFilter
                 ? (shown.length + ' gerai tersaring · ' + totalMatched + ' total')
                 : (totalMatched + ' gerai · ' + counts.warung + ' warung, ' + modCount + ' ritel');
         }
@@ -1152,11 +1153,12 @@
 
     function syncJenisLayers() {
         var bufferAdded = false;
+        var hasFilter = filterJenisSet.size > 0;
         Object.keys(CATEGORY_LAYERS).forEach(function (cat) {
             var pair = CATEGORY_LAYERS[cat];
             var wantPoint, wantBuffer;
-            if (filterJenis) {
-                var isSelected = filterJenis === cat;
+            if (hasFilter) {
+                var isSelected = filterJenisSet.has(cat);
                 wantPoint = isSelected;
                 wantBuffer = isSelected;
             } else {
@@ -1170,19 +1172,46 @@
 
         document.querySelectorAll('.rp-stat-box[data-stat-jenis]').forEach(function (el) {
             var key = el.dataset.statJenis;
-            el.classList.toggle('is-dim', !!filterJenis && filterJenis !== key);
-            el.classList.toggle('is-active', filterJenis === key);
+            var isSelected = filterJenisSet.has(key);
+            el.classList.toggle('is-dim', hasFilter && !isSelected);
+            el.classList.toggle('is-active', isSelected);
+            el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
         });
     }
 
-    function setFilterJenis(nextJenis) {
-        filterJenis = nextJenis;
+    function syncChipUi() {
+        var hasFilter = filterJenisSet.size > 0;
         $('jenisChips').querySelectorAll('.rp-chip').forEach(function (b) {
-            b.classList.toggle('active', b.dataset.jenis === filterJenis);
+            var j = b.dataset.jenis;
+            var isAct = j ? filterJenisSet.has(j) : !hasFilter;
+            b.classList.toggle('active', isAct);
+            b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
         });
+    }
+
+    function applyFilterJenisChange() {
+        syncChipUi();
         renderGeraiList();
         syncJenisLayers();
         if (filterWil) syncGeraiHighlight();
+    }
+
+    function clearFilterJenis() {
+        filterJenisSet.clear();
+        applyFilterJenisChange();
+    }
+
+    function toggleFilterJenis(cat) {
+        if (!cat) {
+            clearFilterJenis();
+            return;
+        }
+        if (filterJenisSet.has(cat)) {
+            filterJenisSet.delete(cat);
+        } else {
+            filterJenisSet.add(cat);
+        }
+        applyFilterJenisChange();
     }
 
     var _hadWilFilter = false;
@@ -1279,10 +1308,8 @@
         if (sbqEl) sbqEl.value = '';
         if (sbqClear) sbqClear.classList.remove('show');
         filterQuery = '';
-        filterJenis = '';
-        $('jenisChips').querySelectorAll('.rp-chip').forEach(function (b) {
-            b.classList.toggle('active', b.dataset.jenis === '');
-        });
+        filterJenisSet.clear();
+        syncChipUi();
         resetSelection(true);
     };
     map.on('click', function (e) {
@@ -1295,13 +1322,10 @@
     });
 
     $('jenisChips').querySelectorAll('.rp-chip').forEach(function (ch) {
-        ch.onclick = function () { setFilterJenis(ch.dataset.jenis); };
+        ch.onclick = function () { toggleFilterJenis(ch.dataset.jenis); };
     });
     document.querySelectorAll('.rp-stat-box[data-stat-jenis]').forEach(function (box) {
-        box.onclick = function () {
-            var key = box.dataset.statJenis;
-            setFilterJenis(filterJenis === key ? '' : key);
-        };
+        box.onclick = function () { toggleFilterJenis(box.dataset.statJenis); };
     });
 
     var _sbqTimer = 0;
@@ -1343,8 +1367,8 @@
             layerUserOn[name] = cb.checked;
             if (!l) return;
             var cat = findCategoryByLayer(name);
-            if (cb.checked && filterJenis && cat && cat !== filterJenis) {
-                setFilterJenis('');
+            if (cb.checked && filterJenisSet.size > 0 && cat && !filterJenisSet.has(cat)) {
+                clearFilterJenis();
             }
             if (!cb.checked) {
                 map.removeLayer(l);
@@ -1361,6 +1385,7 @@
     paintTheme();
     renderLandingInsights();
     renderGeraiList();
+    syncChipUi();
     syncJenisLayers();
     updateMapHud();
 })();

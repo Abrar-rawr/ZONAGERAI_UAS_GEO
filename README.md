@@ -40,7 +40,7 @@ Proyek ini disusun untuk memenuhi **Ujian Akhir Semester (UAS) Mata Kuliah Geoin
 
 - **Landing Page & Pratinjau Peta Live SVG**: Pratinjau interaktif 52 kelurahan dengan animasi gelombang radius sesuai buffer tiap kategori (300 m & 500 m), ringkasan distribusi 5 kecamatan, dan peringkat 5 kelurahan terpadat.
 - **Zonasi & Spotlight per Kelurahan**: Klik langsung kelurahan pada peta atau pilih lewat dropdown terkelompok per kecamatan untuk menyorot batas wilayah dan memfokuskan daftar serta komposisi gerai.
-- **Filter Kategori & Sinkronisasi Buffer Otomatis**: Memilih satu kategori (`Warung`, `Alfamart`, `Indomaret`, `Minimarket`) otomatis mengaktifkan titik lokasi beserta radius buffernya; pada mode `Semua`, buffer mengikuti toggle manual pengguna di tab Layer.
+- **Filter Kategori Multi-Select & Sinkronisasi Buffer Otomatis**: Memilih satu atau lebih kategori (`Warung`, `Alfamart`, `Indomaret`, `Minimarket`) otomatis mengaktifkan titik lokasi beserta radius buffernya secara bersamaan; pada mode `Semua`, buffer mengikuti toggle manual pengguna di tab Layer.
 - **Pencarian Cepat & Rute Google Maps**: Saring gerai berdasarkan nama atau kelurahan, lihat detail koordinat dan zona layanan di popup, lalu klik **Buka Rute di Google Maps** untuk navigasi langsung dari lokasi pengguna.
 - **Tema River-Teal & Atlas Slate (Mode Gelap & Terang)**: Transisi tema melingkar (*View Transitions API*) lengkap dengan instrumen kartografi (kompas, skala dinamis, koordinat & level zoom).
 - **Performa & Responsivitas Desktop + Mobile**: Kanvas marker dan poligon berakselerasi GPU dengan zoom wheel/trackpad kontinu di desktop serta panel *bottom sheet* 3 tahap (*Peek / Half / Full*) yang ramah jempol di perangkat mobile.
