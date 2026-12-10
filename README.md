@@ -57,6 +57,16 @@ Total titik gerai yang tampil di WebGIS berjumlah **359 titik** (dari 362 baris 
 | Minimarket Alternatif | 54 | 500 m | Google Maps & Survei Lapangan (2026) |
 | **Total** | **359** | — | **5 Kecamatan · 52 Kelurahan** |
 
+**Catatan selisih 359 vs 362 titik.** CSV mentah di `DataSet/` berisi 362 baris, tetapi 3 baris memiliki typo format koordinat sehingga tidak terbaca saat diimpor ke QGIS dan tidak ikut tampil di WebGIS:
+
+| File CSV | Nama Gerai | Nilai Koordinat Mentah | Masalah |
+| --- | --- | --- | --- |
+| `Data Geoinformasi - Alfamart.csv` | Alfamart Telawang | `--3.3302676116114247, ` / `114.58423307865728` | Tanda minus ganda dan koma di akhir latitude |
+| `Data Geoinformasi - Alfamart.csv` | Alfamart Banjar Indah Permai | `--3.3470008667700952` / `114.62126863426313` | Tanda minus ganda pada latitude |
+| `Data Geoinformasi - Indomaret.csv` | Indomaret HKSN No. 07 | `-3.283512059095997, ` / `114.57619216550518` | Koma di akhir latitude |
+
+Script `scripts/clean_and_convert_dataset.py` memperbaiki typo tersebut secara otomatis, sehingga hasil GeoJSON-nya (`scripts/output/`) berisi 362 titik valid. Data yang tampil di WebGIS dan berkas di folder `GeoJSON/` tetap 359 titik sesuai hasil impor QGIS.
+
 ### Skema Data Spasial
 Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proyeksi **WGS 84 (EPSG:4326)** untuk WebGIS dan **UTM Zone 50S (EPSG:32750)** untuk *Euclidean Buffer* di QGIS:
 - **Titik Gerai** (`DataSet/*.csv`, `Koordinat DataSet/*.shp`, `WebGIS/data/Titik_*.js`): `KECAMATAN` (string), `NAMA` (string), `LATITUDE` (float), `LONGITUDE` (float).
@@ -68,7 +78,9 @@ Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proye
 
 - `WebGIS/` — Source code utama aplikasi WebGIS (`index.html`, `custom_code/`, `data/`, `markers/`, `css/`, `js/`).
 - `scripts/clean_and_convert_dataset.py` — Script Python pembersihan koordinat CSV, validasi, dan konversi GeoJSON.
+- `scripts/export_webgis_geojson.py` — Script Python untuk mengekspor ulang layer WebGIS (`WebGIS/data/*.js`) menjadi berkas `.geojson` murni di folder `GeoJSON/`.
 - `DataSet/` — Dataset koordinat mentah (CSV).
+- `GeoJSON/` — Berkas GeoJSON murni (EPSG:4326) dari seluruh layer WebGIS: 4 layer titik gerai, 4 layer buffer, batas kecamatan, dan kelurahan per kecamatan. Dapat dibuka langsung di QGIS atau geojson.io.
 - `Koordinat DataSet/` & `Data Poligon/` — Shapefile titik gerai, batas kecamatan, dan 52 kelurahan.
 - `Buffer/` — GeoPackage buffer 300 m dan 500 m.
 - `Peta Tematik/` — 5 peta tematik hasil layout QGIS (PNG).
@@ -101,6 +113,11 @@ Buka `http://localhost:8000/WebGIS/` di browser (atau buka `WebGIS/index.html` d
 python3 scripts/clean_and_convert_dataset.py
 ```
 Hasil GeoJSON bersih dan ringkasan statistik akan tersimpan di `scripts/output/`.
+
+Untuk membuat ulang berkas di folder `GeoJSON/` dari layer WebGIS (misalnya setelah ekspor ulang qgis2web):
+```bash
+python3 scripts/export_webgis_geojson.py
+```
 
 ### 4. Membuka Proyek QGIS
 Buka `Proyek UAS.qgz` menggunakan QGIS 3.x.
