@@ -47,25 +47,25 @@ Proyek ini disusun untuk memenuhi **Ujian Akhir Semester (UAS) Mata Kuliah Geoin
 
 ## Cakupan Data & Skema Atribut
 
-Total titik gerai yang tampil di WebGIS berjumlah **362 titik** (sesuai 362 baris CSV) di 5 kecamatan dan 52 kelurahan Kota Banjarmasin:
+Total titik gerai yang tampil di WebGIS berjumlah **359 titik** (dari 362 baris CSV mentah sebelum pembersihan/impor) di 5 kecamatan dan 52 kelurahan Kota Banjarmasin:
 
 | Kategori Gerai | Titik WebGIS | Radius Buffer | Sumber Data |
 | --- | ---: | ---: | --- |
 | Warung Tradisional | 146 | 300 m | Google Maps & Survei Lapangan (2026) |
-| Alfamart | 86 | 500 m | Alfagift, Google Maps & Survei Lapangan (2026) |
-| Indomaret | 76 | 500 m | Klik Indomaret, Google Maps & Survei Lapangan (2026) |
+| Alfamart | 84 | 500 m | Alfagift, Google Maps & Survei Lapangan (2026) |
+| Indomaret | 75 | 500 m | Klik Indomaret, Google Maps & Survei Lapangan (2026) |
 | Minimarket Alternatif | 54 | 500 m | Google Maps & Survei Lapangan (2026) |
-| **Total** | **362** | — | **5 Kecamatan · 52 Kelurahan** |
+| **Total** | **359** | — | **5 Kecamatan · 52 Kelurahan** |
 
-**Catatan perbaikan data (10 Desember 2026).** Sebelumnya WebGIS hanya menampilkan 359 titik karena 3 baris CSV memiliki typo format koordinat sehingga gagal diimpor ke QGIS. Typo tersebut sudah diperbaiki dan ketiga gerai kini tampil di WebGIS lengkap dengan buffer 500 m:
+**Catatan selisih 359 vs 362 titik.** CSV mentah di `DataSet/` berisi 362 baris, tetapi 3 baris memiliki typo format koordinat sehingga tidak terbaca saat diimpor ke QGIS dan tidak ikut tampil di WebGIS:
 
-| File CSV | Nama Gerai | Typo Sebelumnya | Perbaikan |
+| File CSV | Nama Gerai | Nilai Koordinat Mentah | Masalah |
 | --- | --- | --- | --- |
-| `Data Geoinformasi - Alfamart.csv` | Alfamart Telawang | `"--3.3302676116114247, "` | `-3.3302676116114247` |
-| `Data Geoinformasi - Alfamart.csv` | Alfamart Banjar Indah Permai | `--3.3470008667700952` | `-3.3470008667700952` |
-| `Data Geoinformasi - Indomaret.csv` | Indomaret HKSN No. 07 | `"-3.283512059095997, "` | `-3.283512059095997` |
+| `Data Geoinformasi - Alfamart.csv` | Alfamart Telawang | `--3.3302676116114247, ` / `114.58423307865728` | Tanda minus ganda dan koma di akhir latitude |
+| `Data Geoinformasi - Alfamart.csv` | Alfamart Banjar Indah Permai | `--3.3470008667700952` / `114.62126863426313` | Tanda minus ganda pada latitude |
+| `Data Geoinformasi - Indomaret.csv` | Indomaret HKSN No. 07 | `-3.283512059095997, ` / `114.57619216550518` | Koma di akhir latitude |
 
-Titik dan buffer ketiga gerai juga sudah ditambahkan ke `Koordinat DataSet/*.shp`, `Buffer/Range_500m/*.gpkg`, `WebGIS/data/`, dan `GeoJSON/`. Peta tematik PNG di `Peta Tematik/` masih hasil layout lama (359 titik) dan perlu diekspor ulang dari QGIS.
+Script `scripts/clean_and_convert_dataset.py` memperbaiki typo tersebut secara otomatis, sehingga hasil GeoJSON-nya (`scripts/output/`) berisi 362 titik valid. Data yang tampil di WebGIS dan berkas di folder `GeoJSON/` tetap 359 titik sesuai hasil impor QGIS.
 
 ### Skema Data Spasial
 Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proyeksi **WGS 84 (EPSG:4326)** untuk WebGIS dan **UTM Zone 50S (EPSG:32750)** untuk *Euclidean Buffer* di QGIS:
