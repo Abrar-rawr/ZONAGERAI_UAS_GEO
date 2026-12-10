@@ -89,7 +89,7 @@
                         </div>
                         <div class="hero-metrics enter-rise" style="--stagger:4">
                             <div class="hm-item">
-                                <strong class="mono" id="heroTotal">359</strong>
+                                <strong class="mono" id="heroTotal">362</strong>
                                 <span>Titik Gerai</span>
                             </div>
                             <div class="hm-div" aria-hidden="true"></div>
@@ -251,7 +251,7 @@
             <div class="sheet-peek-bar" id="sheetPeek">
                 <div class="sp-info" id="sheetPeekInfo" role="button" tabindex="0" aria-label="Buka daftar gerai">
                     <strong class="sp-title" id="spTitle">Seluruh Banjarmasin</strong>
-                    <span class="sp-sub" id="spSub">359 gerai · 146 warung, 213 ritel</span>
+                    <span class="sp-sub" id="spSub">362 gerai · 146 warung, 216 ritel</span>
                 </div>
                 <div class="sp-actions">
                     <button class="sp-btn-ic" id="spLayerBtn" type="button" aria-label="Buka pengaturan layer" title="Layer">
@@ -1435,7 +1435,7 @@
         map.getPane('pane_kabBorder').classList.add('kab-border-pane');
         var renderer_kabBorder = L.canvas({ pane: 'pane_kabBorder', padding: CANVAS_PAD });
 
-        /* Canvas Marker Renderer tunggal untuk 359 titik gerai (zoom 60fps+ tanpa DOM overhead) */
+        /* Canvas Marker Renderer tunggal untuk 362 titik gerai (zoom 60fps+ tanpa DOM overhead) */
         function getGeraiIconSize() {
             var z = map.getZoom();
             return Math.max(10, Math.min(28, Math.round(10 + (z - 11.5) * 3.2)));
