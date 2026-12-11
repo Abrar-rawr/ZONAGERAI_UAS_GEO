@@ -1,19 +1,14 @@
-# README – Standalone qgis2web Export
+ZonaGerai - WebGIS
 
-This export is completely "self-contained".
+Folder ini berisi peta web (hasil ekspor qgis2web yang sudah dikembangkan).
+Penjelasan lengkap proyek, data, dan struktur repositori ada di README.md
+di root repositori (satu folder di atas folder ini).
 
-To view the map, simply open "index.html" by double-clicking it.
-No web server or additional software is required.
+Cara menjalankan singkat:
 
-The map works because all the required JavaScript libraries are included
-in the export. The application loads the GeoJSON layer data and their styles
-directly from the local files.
+1. Buka terminal di folder WebGIS ini.
+2. Jalankan:  python3 -m http.server
+3. Buka di browser:  http://localhost:8000
 
-## Publishing on a Website
-
-If you upload the entire folder to a web server, the map will work 
-immediately by opening the "index.html" file.
-
-Example:
-
-"https://www.example.com/my-map/index.html"
+Catatan: peta sebaiknya dijalankan lewat server lokal seperti di atas,
+bukan dengan membuka index.html langsung (klik dua kali).
