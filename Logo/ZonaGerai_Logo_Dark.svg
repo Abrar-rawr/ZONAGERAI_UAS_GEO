@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80" width="600" height="160" fill="none">
+  <rect width="300" height="80" rx="16" fill="#0b111d"/>
+  <g transform="translate(16 12) scale(2.3333)">
+    <path d="M5.5 4h13l2.2 4.8a2.1 2.1 0 0 1-4.2 0a2.25 2.1 0 0 1-4.5 0a2.25 2.1 0 0 1-4.5 0a2.1 2.1 0 0 1-4.2 0Z" fill="#2dd4bf" fill-opacity="0.22" stroke="#2dd4bf" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.2 10.5V20.5M18.8 10.5V20.5M3 20.5h18" stroke="#f1f5f9" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M7.8 20.5v-5.2a1 1 0 0 1 1-1h2.4a1 1 0 0 1 1 1v5.2" stroke="#f1f5f9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="14.2" y="14.3" width="2.8" height="3.2" rx="0.65" fill="#2dd4bf"/>
+  </g>
+  <text x="84" y="52" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-0.85" fill="#f1f5f9">Zona<tspan fill="#2dd4bf">Gerai</tspan></text>
+</svg>
