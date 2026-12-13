@@ -47,7 +47,7 @@ Proyek ini disusun untuk memenuhi **Ujian Akhir Semester (UAS) Mata Kuliah Geoin
 
 ## Cakupan Data & Skema Atribut
 
-Total titik gerai yang tampil di WebGIS berjumlah **359 titik** (dari 362 baris CSV mentah sebelum pembersihan/impor) di 5 kecamatan dan 52 kelurahan Kota Banjarmasin:
+Total titik gerai yang tampil di WebGIS berjumlah **359 titik** di 5 kecamatan dan 52 kelurahan Kota Banjarmasin:
 
 | Kategori Gerai | Titik WebGIS | Radius Buffer | Sumber Data |
 | --- | ---: | ---: | --- |
@@ -57,15 +57,7 @@ Total titik gerai yang tampil di WebGIS berjumlah **359 titik** (dari 362 baris 
 | Minimarket Alternatif | 54 | 500 m | Google Maps & Survei Lapangan (2026) |
 | **Total** | **359** | — | **5 Kecamatan · 52 Kelurahan** |
 
-**Catatan selisih 359 vs 362 titik.** CSV mentah di `DataSet/` berisi 362 baris, tetapi 3 baris memiliki typo format koordinat sehingga tidak terbaca saat diimpor ke QGIS dan tidak ikut tampil di WebGIS:
-
-| File CSV | Nama Gerai | Nilai Koordinat Mentah | Masalah |
-| --- | --- | --- | --- |
-| `Data Geoinformasi - Alfamart.csv` | Alfamart Telawang | `--3.3302676116114247, ` / `114.58423307865728` | Tanda minus ganda dan koma di akhir latitude |
-| `Data Geoinformasi - Alfamart.csv` | Alfamart Banjar Indah Permai | `--3.3470008667700952` / `114.62126863426313` | Tanda minus ganda pada latitude |
-| `Data Geoinformasi - Indomaret.csv` | Indomaret HKSN No. 07 | `-3.283512059095997, ` / `114.57619216550518` | Koma di akhir latitude |
-
-Script `scripts/clean_and_convert_dataset.py` memperbaiki typo tersebut secara otomatis, sehingga hasil GeoJSON-nya (`scripts/output/`) berisi 362 titik valid. Data yang tampil di WebGIS dan berkas di folder `GeoJSON/` tetap 359 titik sesuai hasil impor QGIS.
+**Catatan konsistensi data.** Jumlah baris di `DataSet/*.csv` sama dengan jumlah titik di WebGIS, yaitu **359 baris** (Warung 146, Alfamart 84, Indomaret 75, Minimarket Alternatif 54). Tiga baris CSV yang sebelumnya memiliki typo format koordinat (Alfamart Telawang, Alfamart Banjar Indah Permai, dan Indomaret HKSN No. 07) tidak terbaca saat diimpor ke QGIS dan tidak tampil di WebGIS, sehingga baris tersebut dihapus dari CSV agar sinkron dengan data peta. Script `scripts/clean_and_convert_dataset.py` tetap berguna untuk validasi dan konversi GeoJSON; pada dataset saat ini seluruh 359 titik valid dan hasilnya identik dengan data di WebGIS dan folder `GeoJSON/`.
 
 ### Skema Data Spasial
 Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proyeksi **WGS 84 (EPSG:4326)** untuk WebGIS dan **UTM Zone 50S (EPSG:32750)** untuk *Euclidean Buffer* di QGIS:
