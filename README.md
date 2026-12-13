@@ -57,8 +57,6 @@ Total titik gerai yang tampil di WebGIS berjumlah **359 titik** di 5 kecamatan d
 | Minimarket Alternatif | 54 | 500 m | Google Maps & Survei Lapangan (2026) |
 | **Total** | **359** | — | **5 Kecamatan · 52 Kelurahan** |
 
-**Catatan konsistensi data.** Jumlah baris di `DataSet/*.csv` sama dengan jumlah titik di WebGIS, yaitu **359 baris** (Warung 146, Alfamart 84, Indomaret 75, Minimarket Alternatif 54). Tiga baris CSV yang sebelumnya memiliki typo format koordinat (Alfamart Telawang, Alfamart Banjar Indah Permai, dan Indomaret HKSN No. 07) tidak terbaca saat diimpor ke QGIS dan tidak tampil di WebGIS, sehingga baris tersebut dihapus dari CSV agar sinkron dengan data peta. Script `scripts/clean_and_convert_dataset.py` tetap berguna untuk validasi dan konversi GeoJSON; pada dataset saat ini seluruh 359 titik valid dan hasilnya identik dengan data di WebGIS dan folder `GeoJSON/`.
-
 ### Skema Data Spasial
 Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proyeksi **WGS 84 (EPSG:4326)** untuk WebGIS dan **UTM Zone 50S (EPSG:32750)** untuk *Euclidean Buffer* di QGIS:
 - **Titik Gerai** (`DataSet/*.csv`, `Koordinat DataSet/*.shp`, `WebGIS/data/Titik_*.js`): `KECAMATAN` (string), `NAMA` (string), `LATITUDE` (float), `LONGITUDE` (float).
