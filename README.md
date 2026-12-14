@@ -74,7 +74,10 @@ Proyek menggunakan berkas geospasial statis (tanpa RDBMS eksternal) dengan proye
 - `Koordinat DataSet/` & `Data Poligon/` — Shapefile titik gerai, batas kecamatan, dan 52 kelurahan.
 - `Buffer/` — GeoPackage buffer 300 m dan 500 m.
 - `Peta Tematik/` — 5 peta tematik hasil layout QGIS (PNG).
+- `Aset Visual Peta/` — Gambar bintang kompas (arah mata angin) untuk layout peta QGIS.
+- `Logo/` — Logo Alfamart, Indomaret, minimarket alternatif, dan warung sebagai simbol titik gerai di QGIS.
 - `Proyek UAS.qgz` — File proyek utama QGIS.
+- `Cadangan QGIS/` — Salinan cadangan proyek QGIS versi sebelumnya.
 - `Pengujian_BlackBox_ZonaGerai.xlsx` — Dokumen pengujian fungsional metode Black-Box (32 skenario pada 8 modul, desktop & mobile).
 - `vercel.json`, `requirements.txt`, `.env.example`, `.gitignore` — File konfigurasi dan dependensi.
 
