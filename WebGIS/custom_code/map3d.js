@@ -44,7 +44,7 @@
     var active = false, ready = false, starting = false, entering = false, leaving = false, selected = null;
     var host, renderer, scene, camera, controls, sun, hemi, models, ground;
     var mats = {}, tiles = {}, rawTiles = {}, loading = {}, buildQueue = [];
-    var stores = {}, pins = {}, zones = {}, selGroup, selRing, selCone, selZone, zoneTag, selModel = null, zoneBorn = 0, zoneHalf = 0.003, lastScale = 0;
+    var stores = {}, pins = {}, zones = {}, selGroup, selRing, selCone, selZone, zoneTag, zoneBorn = 0, zoneHalf = 0.003;
     var tween = null, frameId = 0, dirty = false, shadowsOn = false, lastShadow = { x: 1e9, z: 1e9 };
     var tileSet = new Set(IX.tiles);
 
@@ -67,7 +67,7 @@
     var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     elHint.textContent = coarse
         ? 'Dua jari untuk memutar dan memperbesar, ketuk toko untuk detail'
-        : 'Klik kanan + geser untuk memutar, klik toko untuk detail';
+        : 'Klik kanan + geser untuk memutar, klik toko terpilih untuk melihat radiusnya';
 
     JENIS.forEach(function (j) {
         var b = document.createElement('button');
@@ -660,7 +660,7 @@
             controls.minDistance = 32;
             controls.maxDistance = maxDist();
             controls.maxPolarAngle = 1.42;
-            controls.zoomSpeed = 1.1;
+            controls.zoomSpeed = 2;
             controls.addEventListener('change', onControlChange);
             controls.addEventListener('start', function () { tween = null; });
 
@@ -760,10 +760,11 @@
             if (!pins[j].visible) return;
             pins[j].children.forEach(function (s) {
                 var d = s.position.distanceTo(camera.position);
-                s.visible = d < dist + R * 0.7 && s.userData.item !== selected;
+                var own = s.userData.item === selected;
+                s.visible = d < dist + R * 0.7 && !(own && isClose(dist));
                 if (!s.visible) return;
                 var far = Math.max(0, Math.min(1, (d - dist) / (R * 0.7)));
-                var size = (30 - far * 12) * px * d;
+                var size = (own ? 44 : 30 - far * 12) * px * d;
                 s.scale.set(size, size * 152 / 128, 1);
             });
         });
@@ -772,14 +773,11 @@
 
         if (selected) {
             var top = stores[selected.jenis].h, calm = ZG3D.reducedMotion();
-            /* Model membesar seiring kamera menjauh supaya tetap terbaca bersama zona layanannya */
-            var k = storeScale(dist), u = selModel.userData;
-            selModel.scale.set(u.sx * k, k, u.sz * k);
-            if (Math.abs(k - lastScale) > 0.04 * k) { lastScale = k; shadowDirty(); }
-            var r = selRing.userData.r * k, cone = Math.max(1, k * 0.95);
+            /* Dari jauh cincin dijaga minimal 24 piksel dan ikon gerai menggantikan panah */
+            var close = isClose(dist), r = Math.max(selRing.userData.r, 24 * px * dist);
             selRing.scale.set(r, 1, r);
-            selCone.scale.setScalar(cone);
-            selCone.position.y = top * k + 3.4 * cone + (calm ? 0 : Math.sin(now / 420) * 0.7 * cone);
+            selCone.visible = close;
+            selCone.position.y = top + 3.4 + (calm ? 0 : Math.sin(now / 420) * 0.7);
             selCone.rotation.y = calm ? 0 : now / 900;
 
             var grow = calm ? 1 : Math.min(1, (now - zoneBorn) / 900), R0 = selZone.userData.R;
@@ -884,11 +882,10 @@
         return window.innerHeight * mpp / 2 / Math.tan(FOV * Math.PI / 360);
     }
 
-    function storeScale(dist) { return Math.max(1, dist / 215); }
     function zoomForDist(d, lat) {
         return Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * window.innerHeight / (2 * d * Math.tan(FOV * Math.PI / 360)));
     }
-    /* Tampilan utama: seluruh lingkaran radius layanan masuk layar */
+    /* Tampilan kedua, dibuka dengan mengklik gerai terpilih: seluruh lingkaran radius layanan masuk layar */
     function radiusPose(it) {
         return pose({ x: it.place.x, z: it.place.z }, fitDist(CATS[it.jenis].radius), RADIUS_TILT, it.place.rot + 0.42);
     }
@@ -898,10 +895,21 @@
         if (b && b.textContent !== t) b.textContent = t;
     }
 
-    /* Kamera di depan toko, sedikit menyerong supaya sisi bangunan ikut terlihat */
+    /* Tampilan utama: kamera di depan toko, sedikit menyerong, sedekat yang diperlukan agar bangunannya besar di layar */
     function focusPose(it) {
         var p = it.place;
-        return pose({ x: p.x, z: p.z }, isNarrow() ? 105 : 92, FOCUS_TILT, p.rot + 0.42);
+        var n = insets(true), H = window.innerHeight, want = Math.min(0.4 * H, 0.55 * (window.innerWidth - n.left - n.right));
+        var d = Math.hypot(p.w, p.d) * H / (2 * Math.tan(FOV * Math.PI / 360) * want);
+        return pose({ x: p.x, z: p.z }, Math.max(38, Math.min(130, d)), FOCUS_TILT, p.rot + 0.42);
+    }
+
+    /* Bolak-balik antara toko dari dekat dan tampilan radius */
+    function toggleView() {
+        if (!selected || leaving) return;
+        var dist = tween ? tween.to.dist : camera.position.distanceTo(controls.target);
+        entering = false;
+        controls.enabled = true;
+        flyTo(isClose(dist) ? radiusPose(selected) : focusPose(selected), 1100);
     }
 
     /* ---------- Masuk dan keluar ---------- */
@@ -949,7 +957,7 @@
             controls.enabled = false;
             entering = wheelHeld = true;
             lastWheel = performance.now();
-            flyTo(item ? radiusPose(item) : pose(start, 330, STREET_TILT, 0.35), item ? 1700 : 1300, function () {
+            flyTo(item ? focusPose(item) : pose(start, 330, STREET_TILT, 0.35), item ? 1700 : 1300, function () {
                 entering = false;
                 controls.enabled = true;
             });
@@ -993,47 +1001,12 @@
     function distTo(a, b) { return Math.hypot(a.px - b.px, a.pz - b.pz); }
     function meters(d) { return d >= 1000 ? (d / 1000).toFixed(2).replace('.', ',') + ' km' : Math.round(d) + ' m'; }
 
-    /* Gerai terpilih digambar terpisah supaya ukurannya bisa mengikuti jarak kamera */
-    function swapModel(it) {
-        var m4 = new THREE.Matrix4();
-        function instance(o, visible) {
-            var st = stores[o.jenis], i = st.list.indexOf(o), p = o.place;
-            if (visible) m4.compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot), new THREE.Vector3(p.w / st.kind.w, 1, p.d / st.kind.d));
-            else m4.makeScale(0, 0, 0).setPosition(p.x, 0, p.z);
-            st.group.children.forEach(function (im) { im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; });
-        }
-        if (selModel) {
-            instance(selModel.userData.item, true);
-            scene.remove(selModel);
-            selModel = null;
-        }
-        if (it) {
-            var k = stores[it.jenis].kind;
-            instance(it, false);
-            selModel = new THREE.Group();
-            [[k.body, models.mats.body], [k.glass, models.mats.glass], [k.sign, k.signMat]].forEach(function (part, i) {
-                var m = new THREE.Mesh(part[0], part[1]);
-                m.castShadow = m.receiveShadow = shadowsOn && i === 0;
-                selModel.add(m);
-            });
-            selModel.userData = { item: it, sx: it.place.w / k.w, sz: it.place.d / k.d };
-            selModel.position.set(it.place.x, 0, it.place.z);
-            selModel.rotation.y = it.place.rot;
-            scene.add(selModel);
-        }
-        lastScale = 0;
-        shadowDirty();
-    }
-
     function setSelected(it) {
         var changed = it !== selected;
         selected = it;
         document.body.classList.toggle('m3-has-detail', !!it);
         if (!ready) return;
-        if (changed) {
-            swapModel(it);
-            zoneBorn = performance.now();
-        }
+        if (changed) zoneBorn = performance.now();
         selGroup.visible = !!it;
         selZone.visible = zoneTag.visible = !!it && elZone.checked;
         if (!it) { elDetail.innerHTML = ''; return; }
@@ -1052,7 +1025,7 @@
         if (!map.hasLayer(window[LAYER_POINT[it.jenis]])) return;
         setSelected(it);
         applyOffset();
-        var p = radiusPose(it), hop = Math.hypot(p.x - controls.target.x, p.z - controls.target.z);
+        var p = focusPose(it), hop = Math.hypot(p.x - controls.target.x, p.z - controls.target.z);
         entering = false;
         controls.enabled = true;
         flyTo(p, Math.min(2200, 800 + hop * 0.6));
@@ -1105,9 +1078,9 @@
             (same ? row(cat.short + ' terdekat', meters(same.d)) : '') +
             row('Koordinat', '<span class="mono">' + ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5) + '</span>') +
             '</dl><a class="zg-gmaps-btn" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6)) + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span></a>' +
-            '<button type="button" class="m3-view" data-m3="view">Lihat toko dari dekat</button>' +
+            '<button type="button" class="m3-view" data-m3="view">Lihat radius layanan</button>' +
             '<h3>Gerai terdekat</h3>' + near.slice(0, 5).map(link).join('') +
-            '<p class="m3-note">Bentuk toko adalah ilustrasi per kategori dan diperbesar saat kamera jauh. Posisinya disesuaikan ke tapak bangunan dan jalan terdekat; jarak dihitung dari koordinat asli.</p></div>';
+            '<p class="m3-note">Bentuk toko adalah ilustrasi per kategori. Posisinya disesuaikan ke tapak bangunan dan jalan terdekat; jarak dihitung dari koordinat asli.</p></div>';
     }
 
     /* ---------- Klik dan arahkan kursor ---------- */
@@ -1127,13 +1100,22 @@
                     if (!best || h.distance < best.d) best = { d: h.distance, it: stores[j].list[h.instanceId] };
                 });
             });
-            return best && best.it;
+            if (best) return best.it;
+            /* Area di dalam cincin ikut dihitung sebagai gerai terpilih */
+            if (selected && ray.ray.direction.y < 0) {
+                var t = -ray.ray.origin.y / ray.ray.direction.y;
+                var gx = ray.ray.origin.x + ray.ray.direction.x * t, gz = ray.ray.origin.z + ray.ray.direction.z * t;
+                if (Math.hypot(gx - selected.place.x, gz - selected.place.z) < selRing.scale.x) return selected;
+            }
+            return null;
         }
         el.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, b: e.button, t: Date.now() }; });
         el.addEventListener('pointerup', function (e) {
             if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || Date.now() - down.t > 600) return;
             var it = pick(e);
-            if (it) select(it);
+            /* Diabaikan selama kamera masih bergerak, supaya klik ganda dihitung satu kali */
+            if (it && it === selected) { if (!tween) toggleView(); }
+            else if (it) select(it);
             else if (selected) clearSelected();
         });
         el.addEventListener('pointermove', function (e) {
@@ -1160,11 +1142,7 @@
         else if (b.dataset.m3 === 'out') dolly(1.6);
         else if (b.dataset.m3 === 'back') exit(true);
         else if (b.dataset.m3 === 'close') clearSelected();
-        else if (b.dataset.m3 === 'view' && selected && !leaving) {
-            entering = false;
-            controls.enabled = true;
-            flyTo(isClose(camera.position.distanceTo(controls.target)) ? radiusPose(selected) : focusPose(selected), 1100);
-        }
+        else if (b.dataset.m3 === 'view') toggleView();
     });
     elZone.onchange = function () {
         if (selZone) selZone.visible = zoneTag.visible = !!selected && elZone.checked;
@@ -1211,11 +1189,11 @@
         if (!it || broken) { focus2d(marker); return; }
         if (active) { select(it); return; }
         if (starting) return;
-        /* Perbesar peta 2D sampai skalanya sama dengan tampilan radius, lalu 3D tinggal memiringkan kamera */
+        /* Perbesar peta 2D ke gerai dulu; 3D melanjutkan dari skala yang sama sampai ke depan toko */
         init().catch(function () {});
         map.closePopup();
         if (isNarrow() && window._zgSetSheet) window._zgSetSheet('peek');
-        var ll = marker.getLatLng(), z = Math.min(ENTER_ZOOM + 0.4, zoomForDist(fitDist(CATS[it.jenis].radius), ll.lat));
+        var ll = marker.getLatLng(), z = ENTER_ZOOM + 0.4;
         var n = insets(true), c = map.project(ll, z).subtract([(n.left - n.right) / 2, (n.top - n.bottom) / 2]);
         target = it;
         map.smoothFlyTo(map.unproject(c, z), z, {
