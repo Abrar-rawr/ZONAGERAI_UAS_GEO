@@ -102,8 +102,10 @@
 }
 
 /* Tombol atas kini lebih lebar; sisakan ruang untuk petunjuk peta 3D */
-.m3-top {
-    right: 330px;
+@media (min-width: 761px) {
+    .m3-top {
+        right: 330px;
+    }
 }
 @media (max-width: 1400px) {
     .m3-hint {

@@ -19,7 +19,6 @@ import json
 import math
 import re
 import shutil
-import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -211,24 +210,6 @@ def read_js_geojson(path):
     return json.loads(text[text.index("{"): text.rindex("}") + 1])
 
 
-def estimate_height(row, area, seed):
-    """Overture hampir tidak punya tinggi untuk Banjarmasin, jadi diperkirakan dari luas tapak."""
-    if row["height"]:
-        return float(row["height"])
-    if row["num_floors"]:
-        return row["num_floors"] * 3.3 + 0.6
-    jitter = (seed % 997) / 997
-    if row["class"] == "mosque":
-        return 8 + 3 * jitter
-    if area < 45:
-        return 2.8 + 1.0 * jitter
-    if area < 160:
-        return 3.2 + 1.6 * jitter
-    if area < 600:
-        return 3.8 + 2.8 * jitter
-    return 5.5 + 3.5 * jitter
-
-
 def is_oneway(row):
     for r in row["access_restrictions"] or []:
         when = r.get("when") or {}
@@ -248,8 +229,7 @@ def load_buildings():
                 p = p.buffer(0)
             for q in polygons(p):
                 if q.area >= 8:
-                    h = estimate_height(row, q.area, zlib.crc32(row["id"].encode()))
-                    out.append({"geom": Polygon(q.exterior), "h": h})
+                    out.append({"geom": Polygon(q.exterior)})
     return out
 
 
@@ -336,31 +316,6 @@ def off_road(g, roads, road_tree):
         g["x"] += ox / n * 0.8
         g["y"] += oy / n * 0.8
     return False
-
-
-def view_angle(g, blds, bld_tree):
-    """Simpangan arah kamera yang pandangannya ke muka toko paling sedikit terhalang."""
-    x = g["x"] + math.cos(g["ang"]) * g["d"] / 2
-    y = g["y"] + math.sin(g["ang"]) * g["d"] / 2
-    foot = footprint(g)
-    best = None
-    for k, off in enumerate((0.42, -0.42, 0.1, 0.8, -0.8, 1.15, -1.15)):
-        a, cost = g["ang"] + off, k * 0.4
-        for side in (-0.35, 0, 0.35):
-            sx, sy = x - math.sin(g["ang"]) * g["w"] * side, y + math.cos(g["ang"]) * g["w"] * side
-            ray = LineString([(sx, sy), (sx + math.cos(a) * 26, sy + math.sin(a) * 26)])
-            for i in bld_tree.query(ray):
-                if blds[i]["geom"].intersection(foot).area > 1:
-                    continue
-                part = blds[i]["geom"].intersection(ray)
-                if part.is_empty:
-                    continue
-                # Garis pandang naik ~0,65 m tiap meter dari dasar etalase.
-                over = blds[i]["h"] - 0.65 * Point(sx, sy).distance(part)
-                cost += max(0, over)
-        if best is None or cost < best[0]:
-            best = (cost, off)
-    return best[1]
 
 
 def place_gerai(pt, jenis, roads, road_tree, blds, bld_tree, taken):
@@ -501,48 +456,23 @@ def main():
     bld_tree = STRtree([b["geom"] for b in blds])
     road_tree = STRtree([r["geom"] for r in roads])
 
-    gerai, feet, placed, points, shifts = {}, [], [], [], []
+    gerai, feet, points, shifts = {}, [], [], []
     for jenis, fname in GERAI_FILES:
         rows = []
         for f in read_js_geojson(DATA / fname)["features"]:
             pt = to_m(Point(f["geometry"]["coordinates"][:2]))
             g = place_gerai(pt, jenis, roads, road_tree, blds, bld_tree, feet)
             points.append(pt)
-            placed.append(g)
             feet.append(footprint(g))
             shifts.append((math.hypot(g["x"] - pt.x, g["y"] - pt.y), g["matched"], jenis, f["properties"].get("NAMA")))
             # Sumbu z three.js mengarah ke selatan; muka model menghadap +z.
-            rows.append([round(g["x"], 1), round(-g["y"], 1), round(g["ang"] + math.pi / 2, 3), round(g["w"], 1), round(g["d"], 1),
-                         view_angle(g, blds, bld_tree)])
+            rows.append([round(g["x"], 1), round(-g["y"], 1), round(g["ang"] + math.pi / 2, 3), round(g["w"], 1), round(g["d"], 1)])
         gerai[jenis] = rows
-
-    # Lubangi bangunan yang ditempati model gerai. Bangunan milik gerai itu sendiri juga
-    # dipangkas di sisi muka, dan gubuk kecil tepat di depan etalase dihilangkan.
-    for g, foot in zip(placed, feet):
-        clear = foot.buffer(0.4, join_style="mitre")
-        nx, ny = math.cos(g["ang"]), math.sin(g["ang"])
-        reach = g["d"] / 2 + 4
-        apron = rect(g["x"] + nx * reach, g["y"] + ny * reach, g["w"] + 1, 8, g["ang"] + math.pi / 2)
-        for i in bld_tree.query(unary_union([clear, apron])):
-            b = blds[i]
-            cur = b.get("split", b["geom"])
-            if b["geom"].intersection(foot).area > 0.2 * foot.area:
-                cur = cur.difference(clear).difference(apron)
-            elif b["geom"].area < 45 and b["geom"].intersection(apron).area > 3:
-                cur = Polygon()
-            else:
-                cur = cur.difference(clear)
-            b["split"] = cur
-    final = []
-    for b in blds:
-        for p in (polygons(b["split"]) if b.get("split") is not None else [b["geom"]]):
-            if b.get("split") is None or p.area >= 20:
-                final.append({"geom": Polygon(p.exterior), "h": b["h"]})
 
     reach = unary_union([p.buffer(GERAI_REACH) for p in points]).intersection(city.buffer(250))
     x0, y0, x1, y1 = reach.bounds
-    fin_pts = [b["geom"].representative_point() for b in final]
-    fin_tree = STRtree(fin_pts)
+    bld_pts = [b["geom"].representative_point() for b in blds]
+    pt_tree = STRtree(bld_pts)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -556,11 +486,10 @@ def main():
                 continue
             pk = Packer(ox, oy)
 
-            inside = [i for i in fin_tree.query(cell) if ox <= fin_pts[i].x < ox + CELL and oy <= fin_pts[i].y < oy + CELL]
+            inside = [i for i in pt_tree.query(cell) if ox <= bld_pts[i].x < ox + CELL and oy <= bld_pts[i].y < oy + CELL]
             pk.u(len(inside))
             for i in inside:
-                pk.u(min(255, round(final[i]["h"] * 4)))
-                pk.path(ring(final[i]["geom"].exterior, True))
+                pk.path(ring(blds[i]["geom"].exterior, True))
             n_bld += len(inside)
 
             cell_roads = []

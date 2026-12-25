@@ -195,7 +195,7 @@
                     <div class="shop3d reveal" id="shop3d" style="--d:0.08s">
                         <div class="shop3d-copy">
                             <h3>Perbesar sampai ke tokonya</h3>
-                            <p>Begitu peta diperbesar ke tingkat jalan, kota berubah menjadi 3D: jalan, sungai, bangunan sekitar, dan gerainya. Pilih satu untuk langsung berdiri di depannya.</p>
+                            <p>Begitu peta diperbesar ke tingkat jalan, peta berubah menjadi 3D dan tiap gerai berdiri di antara jalan, sungai, dan denah bangunan sekitarnya. Pilih satu untuk langsung berdiri di depannya.</p>
                         </div>
                         <div class="shop3d-grid" id="shop3dGrid">
                             <button type="button" data-jenis="WARUNG"><span class="shop3d-view"></span><strong>Warung tradisional</strong><span class="shop3d-n">146 titik, radius 300&thinsp;m</span></button>
@@ -391,7 +391,7 @@
                     </div>
                     <div class="info-card">
                         <h3>Panduan navigasi</h3>
-                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Tekan <strong>Lokasi saya</strong> untuk melihat posisimu dan mengurutkan gerai dari yang terdekat; lokasi hanya dipakai di perangkatmu dan tidak dikirim ke mana pun. Perbesar sampai tingkat jalan untuk masuk ke tampilan 3D, lalu jauhkan kamera untuk kembali ke peta 2D. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
+                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Tekan <strong>Lokasi saya</strong> untuk melihat posisimu dan mengurutkan gerai dari yang terdekat; lokasi hanya dipakai di perangkatmu dan tidak dikirim ke mana pun. Klik titik gerai, atau perbesar sendiri sampai tingkat jalan, untuk masuk ke tampilan 3D. Jauhkan kamera untuk kembali ke peta 2D. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
                     </div>
                     <div class="info-card">
                         <h3>Sumber proyek</h3>
@@ -1629,7 +1629,7 @@
             if (window._zgMyLoc) html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>' + window._zgFmtDist(ll.distanceTo(window._zgMyLoc.latlng)) + ' dari lokasimu</span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
             html += '</div>';
-            html += '<div class="zg-pop-actions"><button type="button" class="zg-3d-btn" data-zg3d>Lihat bangunan 3D</button><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
+            html += '<div class="zg-pop-actions"><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
             html += '</div></div>';
             return html;
         }
