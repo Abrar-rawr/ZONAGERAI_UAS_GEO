@@ -165,6 +165,10 @@ body.is-3d #map3d {
     opacity: 1;
     transition: opacity 320ms ease;
 }
+/* Masuk lewat zoom: pudar silang lebih panjang, peta 2D di belakangnya ikut bergerak */
+body.is-3d #map3d.is-glide {
+    transition: opacity 460ms ease-in-out;
+}
 .m3-canvas {
     display: block;
     width: 100%;

@@ -754,7 +754,7 @@
             }
             updateMapHud();
             if (next) next();
-            else if (location.hash && window._zgMaybeEnter3D) setTimeout(window._zgMaybeEnter3D, 900);
+            else if (window._zgMaybeEnter3D) setTimeout(window._zgMaybeEnter3D, 900);
         }, 200);
         setTimeout(function () {
             document.body.classList.add('map-ready');

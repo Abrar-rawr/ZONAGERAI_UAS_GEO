@@ -12,8 +12,10 @@
     var LAYER_POINT = { WARUNG: 'layer_Tititk_Warung_10', ALFAMART: 'layer_Titik_Alfamart_13', INDOMARET: 'layer_Titik_Indomaret_12', MINIMARKET: 'layer_Titik_Minimarket_Alternatif_11' };
     var LAYER_BUFFER = { WARUNG: 'layer_Buffer_Warung_300m_6', ALFAMART: 'layer_Buffer_Alfamart_500m_9', INDOMARET: 'layer_Buffer_Indomaret_500m_8', MINIMARKET: 'layer_Buffer_Minimarket_Alternatif_500m_7' };
 
-    var SNAP_REACH = 170;     /* meter; saat masuk lewat zoom, gerai sedekat ini langsung dituju */
     var ENTER_ZOOM = 17;      /* zoom Leaflet yang memicu 3D */
+    var WARM_ZOOM = 15;       /* mulai zoom ini petak 3D di sekitar pusat peta dimuat lebih dulu */
+    var ENTRY_FLOOR = 280;    /* jarak terdekat yang bisa dicapai selama animasi masuk itu */
+    var GLIDE_DIST = 600;     /* jarak kamera di akhir animasi masuk lewat zoom */
     var EXIT_ZOOM = 16.3;     /* zoom 2D sesudah keluar, di bawah pemicu agar tidak bolak-balik */
     var FOV = 42;
     var FOCUS_TILT = 0.98, STREET_TILT = 0.95, RADIUS_TILT = 0.7;
@@ -45,7 +47,7 @@
     var host, renderer, scene, camera, controls, sun, hemi, models, ground;
     var mats = {}, tiles = {}, rawTiles = {}, loading = {}, buildQueue = [];
     var stores = {}, pins = {}, zones = {}, selGroup, selRing, selCone, selZone, zoneTag, zoneBorn = 0, zoneHalf = 0.003;
-    var tween = null, frameId = 0, dirty = false, shadowsOn = false, lastShadow = { x: 1e9, z: 1e9 };
+    var tween = null, glide = null, frameId = 0, dirty = false, shadowsOn = false, lastShadow = { x: 1e9, z: 1e9 };
     var tileSet = new Set(IX.tiles);
 
     /* ---------- Antarmuka ---------- */
@@ -662,7 +664,7 @@
             controls.maxPolarAngle = 1.42;
             controls.zoomSpeed = 2;
             controls.addEventListener('change', onControlChange);
-            controls.addEventListener('start', function () { tween = null; });
+            controls.addEventListener('start', function () { tween = null; stopGlide(); });
 
             models = ZG3D.createModels(function () { invalidate(); });
             buildStores();
@@ -675,9 +677,12 @@
         });
     }
 
+    var sizeW = 0, sizeH = 0;
     function resize() {
         if (!ready) return;
-        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        /* setSize selalu mengalokasikan ulang kanvas, jadi lewati bila ukurannya tidak berubah */
+        var W = window.innerWidth, H = window.innerHeight;
+        if (sizeW !== W || sizeH !== H) renderer.setSize(sizeW = W, sizeH = H, false);
         applyOffset();
         if (!leaving) controls.maxDistance = maxDist();
         invalidate();
@@ -702,7 +707,7 @@
             camera.position.z += bz - t.z;
             t.set(bx, 0, bz);
         }
-        if (active && !tween && !leaving && camera.position.distanceTo(t) >= maxDist() * 0.985) {
+        if (active && !tween && !glide && !leaving && camera.position.distanceTo(t) >= maxDist() * 0.985) {
             exit(true);
             return;
         }
@@ -724,7 +729,8 @@
         var again = false;
         if (tween) again = stepTween(now) || again;
         if (!active) return;
-        if (controls.enabled && !tween) controls.update();
+        if (glide) again = stepGlide(now) || again;
+        if (controls.enabled && !tween && !glide) controls.update();
 
         updateTiles();
         if (buildQueue.length) {
@@ -835,7 +841,8 @@
         return { x: target.x, z: target.z, dist: dist, tilt: tilt, az: az };
     }
     function currentPose() {
-        return pose(controls.target, camera.position.distanceTo(controls.target), controls.getPolarAngle(), controls.getAzimuthalAngle());
+        var t = controls.target, dx = camera.position.x - t.x, dy = camera.position.y, dz = camera.position.z - t.z, d = Math.hypot(dx, dy, dz);
+        return pose(t, d, Math.acos(Math.min(1, dy / d)), Math.atan2(dx, dz));
     }
     function setPose(p) {
         var s = Math.sin(p.tilt) * p.dist;
@@ -845,6 +852,7 @@
         camera.updateMatrixWorld();
     }
     function flyTo(to, ms, done) {
+        stopGlide();
         var from = currentPose();
         var da = to.az - from.az;
         to.az = from.az + Math.atan2(Math.sin(da), Math.cos(da));
@@ -876,6 +884,99 @@
         if (w.done) w.done();
         return false;
     }
+    /* ---------- Zoom halus ---------- */
+    /*
+     * Dipakai roda mouse, trackpad, dan animasi masuk lewat zoom. Jarak dan kemiringan kamera
+     * mengikuti sasarannya seperti pegas teredam, jadi kecepatan tidak pernah berubah mendadak.
+     * Titik tanah di bawah kursor (anchor) selalu dijaga tetap di bawah kursor.
+     */
+    var log2 = Math.log2, groundRay = null, holdUntil = 0, lastInput = 0;
+    function groundAt(cx, cy) {
+        groundRay = groundRay || new THREE.Raycaster();
+        groundRay.setFromCamera(new THREE.Vector2(cx / window.innerWidth * 2 - 1, 1 - cy / window.innerHeight * 2), camera);
+        var o = groundRay.ray.origin, d = groundRay.ray.direction;
+        if (d.y > -0.12) return null;   /* kursor di dekat cakrawala */
+        return { x: o.x - d.x * o.y / d.y, z: o.z - d.z * o.y / d.y };
+    }
+    function spring(s, w, dt) {
+        var d = s.x - s.goal, t = (s.v + w * d) * dt, e = Math.exp(-w * dt);
+        s.v = (s.v - w * t) * e;
+        s.x = s.goal + (d + t) * e;
+        return Math.abs(s.x - s.goal) > 0.0015 || Math.abs(s.v) > 0.01;
+    }
+    function startGlide() {
+        var p = currentPose(), L = log2(p.dist);
+        glide = { dist: { x: L, v: 0, goal: L }, tilt: null, az: p.az, anchor: null, cx: 0, cy: 0, last: performance.now(), sync: 0 };
+        invalidate();
+    }
+    function stopGlide() {
+        if (!glide) return;
+        endSync();
+        glide = null;
+    }
+    /* Selama pudar silang, peta 2D di belakang ikut bergerak bersama kamera supaya tidak tampak ganda */
+    function syncBehind(p) {
+        var ll = toLatLng(p.x, p.z), z = Math.min(map.getMaxZoom(), zoomForDist(p.dist, ll.lat));
+        map._move(map.unproject(map.project(ll, z).subtract([off.x, off.y]), z), z, { pinch: true, round: false });
+    }
+    function endSync() {
+        if (!glide.sync) return;
+        glide.sync = 0;
+        map._moveEnd(true);
+    }
+    function stepGlide(now) {
+        var g = glide, dt = Math.min(0.1, Math.max(0.001, (now - g.last) / 1000)), t = controls.target;
+        g.last = now;
+        var more = spring(g.dist, g.tilt ? 5.5 : 15, dt);
+        if (g.tilt && !spring(g.tilt, 3.6, dt)) g.tilt = null;
+        var p = pose(t, Math.pow(2, g.dist.x), g.tilt ? g.tilt.x : g.endTilt, g.az);
+        setPose(p);
+        var hit = g.anchor && groundAt(g.cx, g.cy);
+        if (hit) {
+            p.x = Math.max(-9000, Math.min(9000, p.x + g.anchor.x - hit.x));
+            p.z = Math.max(-7500, Math.min(7500, p.z + g.anchor.z - hit.z));
+            setPose(p);
+        }
+        if (g.sync) {
+            if (now < g.sync) syncBehind(p);
+            else endSync();
+        }
+        if (more || g.tilt || g.sync) return true;
+        glide = null;
+        controls.update();
+        return false;
+    }
+    /* dz: perubahan zoom dalam satuan yang sama dengan peta 2D; positif berarti mendekat */
+    function zoomInput(dz, cx, cy) {
+        tween = null;
+        if (!glide) {
+            startGlide();
+            glide.endTilt = currentPose().tilt;
+        }
+        var goal = glide.dist.goal - dz;
+        if (dz < 0 && goal >= log2(maxDist() * 0.985)) { exit(true); return; }
+        /*
+         * Sisa guliran atau momentum trackpad dari animasi masuk tidak boleh menembus sampai ke tanah.
+         * Batasnya lepas begitu roda diam sejenak, atau paling lama satu detik sesudah kamera selesai miring.
+         */
+        var now = performance.now();
+        if (glide.tilt) holdUntil = now + 1000;
+        else if (now - lastInput > 200) holdUntil = 0;
+        lastInput = now;
+        var floor = now < holdUntil ? Math.min(glide.dist.goal, log2(ENTRY_FLOOR)) : log2(controls.minDistance);
+        glide.dist.goal = Math.max(floor, goal);
+        if (!glide.anchor || Math.hypot(cx - glide.cx, cy - glide.cy) > 2) {
+            glide.anchor = groundAt(cx, cy);
+            glide.cx = cx;
+            glide.cy = cy;
+        }
+        if (ZG3D.reducedMotion()) {
+            glide.dist.x = glide.dist.goal;
+            glide.dist.v = 0;
+        }
+        invalidate();
+    }
+
     /* Jarak kamera tegak lurus yang skalanya sama dengan peta Leaflet pada zoom z */
     function distForZoom(z, lat) {
         var mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
@@ -919,18 +1020,153 @@
      * atau memperkecil tampilan yang baru.
      */
     var wheelHeld = false, lastWheel = 0;
+    function overMap(e) { return e.target.closest && e.target.closest('#map, .m3-canvas'); }
     window.addEventListener('wheel', function (e) {
-        if (!wheelHeld || !(e.target.closest && e.target.closest('#map, .m3-canvas'))) return;
-        var idle = e.timeStamp - lastWheel > 260;
-        lastWheel = e.timeStamp;
-        if (idle && !entering && !leaving) { wheelHeld = false; return; }
+        if (!(wheelHeld || active) || !overMap(e)) return;
+        if (wheelHeld) {
+            var idle = e.timeStamp - lastWheel > 260;
+            lastWheel = e.timeStamp;
+            if (idle && !entering && !leaving) wheelHeld = false;
+            if (wheelHeld || !active) {
+                if (!wheelHeld) return;
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+        }
         e.preventDefault();
         e.stopPropagation();
+        /* Safari mengirim gestur cubit trackpad lewat gesturechange di bawah */
+        if (e.ctrlKey && map.smoothWheelZoom && map.smoothWheelZoom._inSafariGesture) return;
+        var raw = e.deltaMode === 1 ? e.deltaY * 24 : (e.deltaMode === 2 ? e.deltaY * 180 : e.deltaY);
+        var cap = e.ctrlKey ? 0.55 : 0.65;
+        if (raw) zoomInput(Math.max(-cap, Math.min(cap, -raw / (e.ctrlKey ? 95 : 220))), e.clientX, e.clientY);
     }, { capture: true, passive: false });
+    if (!coarse) ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+        window.addEventListener(type, function (e) {
+            var w = map.smoothWheelZoom;
+            if (!active || !w || !overMap(e)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            /* Skala dicatat di pengendali 2D supaya satu cubitan bisa berlanjut melewati pergantian mode */
+            var ratio = type === 'gesturechange' ? e.scale / (w._lastGestureScale || 1) : 1;
+            w._inSafariGesture = type !== 'gestureend';
+            w._lastGestureScale = type === 'gestureend' ? 1 : e.scale || 1;
+            if (ratio > 0 && isFinite(ratio) && ratio !== 1 && !entering && !leaving) zoomInput(log2(ratio), e.clientX, e.clientY);
+        }, { capture: true, passive: false });
+    });
+
+    /* Tampilkan kanvas 3D pada posisi dan skala yang persis sama dengan peta 2D */
+    function activate(item) {
+        active = true;
+        map.closePopup();
+        host.classList.toggle('is-glide', !item);
+        document.body.classList.add('is-3d');
+        host.setAttribute('aria-hidden', 'false');
+        if (window.innerWidth <= 760 && window._zgSetSheet) window._zgSetSheet('peek');
+        if (item) setSelected(item);
+        resize();
+        var size = map.getSize();
+        var ll = map.containerPointToLatLng([size.x / 2 + off.x, size.y / 2 + off.y]);
+        setPose(pose(toLocal(ll), distForZoom(map.getZoom(), ll.lat), 0.001, 0));
+        shadowDirty();
+        invalidate();
+    }
+
+    /*
+     * Masuk lewat zoom: gerakan roda yang sedang berlangsung diteruskan dengan kecepatan yang sama,
+     * lalu kamera miring perlahan sambil tetap menuju titik di bawah kursor. Arah utara tidak berubah.
+     */
+    function glideIn() {
+        if (active || starting || broken || target || map.getZoom() < ENTER_ZOOM || !document.body.classList.contains('in-map')) return;
+        if (!ready) {
+            starting = true;
+            host.classList.add('is-loading');
+            init().then(function () {
+                starting = false;
+                host.classList.remove('is-loading');
+                glideIn();
+            }).catch(loadFailed);
+            return;
+        }
+        var w = map.smoothWheelZoom, rolling = !!(w && w._zooming), rest = 0, pt = null, at = null;
+        if (rolling) {
+            rest = Math.max(0, w._targetZoom - map.getZoom());
+            pt = w._anchorPoint;
+            at = toLocal(w._anchorLatLng);
+            w._cancelTimers();
+            w._zooming = false;
+            map._smoothZooming = false;
+        } else {
+            map._moveStart(true, false);
+        }
+        prevView = null;
+        activate(null);
+        startGlide();
+        var g = glide, deep = Math.min(g.dist.x - rest, g.dist.x - 1.1, log2(GLIDE_DIST));
+        var end = Math.min(g.dist.x, Math.max(deep, log2(ENTRY_FLOOR)));
+        g.az = 0;
+        g.anchor = at;
+        if (pt) { g.cx = pt.x; g.cy = pt.y; }
+        g.endTilt = STREET_TILT;
+        g.dist.goal = end;
+        /* Kecepatan awal sama dengan sisa gerakan roda di peta 2D, dibatasi agar tidak melewati sasaran */
+        g.dist.v = -Math.min(rest * 18, (g.dist.x - end) * 5.5);
+        g.tilt = { x: 0.001, v: 0, goal: STREET_TILT };
+        g.sync = performance.now() + 480;
+        if (ZG3D.reducedMotion()) {
+            endSync();
+            setPose(pose(controls.target, Math.pow(2, end), STREET_TILT, 0));
+            stopGlide();
+            controls.update();
+        }
+    }
+
+    /*
+     * Siapkan 3D sebelum dibutuhkan supaya pergantiannya tanpa jeda. Saat peta diam, kode dan
+     * shader disiapkan dengan beberapa petak saja; mulai WARM_ZOOM semua petak di sekitar dimuat.
+     */
+    var warmTimer = 0, warmDirty = true;
+    function warm() {
+        if (active || broken || !document.body.classList.contains('in-map')) return;
+        if (map.getZoom() < WARM_ZOOM && (ready || map._smoothZooming)) return;
+        init().then(function () {
+            if (!warmTimer) warmTimer = setTimeout(warmStep, 30);
+        }).catch(function () {});
+    }
+    function warmStep() {
+        warmTimer = 0;
+        if (active || starting) return;
+        var ll = map.getCenter(), near = map.getZoom() >= WARM_ZOOM;
+        setPose(pose(toLocal(ll), near ? distForZoom(ENTER_ZOOM, ll.lat) : 60, 0.001, 0));
+        updateTiles();
+        if (buildQueue.length) {
+            var key = buildQueue.shift();
+            buildTile(key);
+            delete loading[key];
+            warmDirty = true;
+        } else if (!Object.keys(loading).length) {
+            /* Jangan menggambar selagi pengguna menggulir; moveend berikutnya akan memanggil warm() lagi */
+            if (!warmDirty || map._smoothZooming) return;
+            renderer.compile(scene, camera);   /* termasuk objek di luar pandangan */
+            renderer.shadowMap.needsUpdate = shadowsOn;
+            renderer.render(scene, camera);
+            warmDirty = false;
+            return;
+        }
+        warmTimer = setTimeout(warmStep, 30);
+    }
+
+    function loadFailed(err) {
+        starting = false;
+        host.classList.remove('is-loading');
+        broken = true;
+        console.warn('Peta 3D tidak dapat dibuka:', err);
+    }
 
     function enter(item) {
         if (active) {
-            if (item) select(item);
+            select(item);
             return;
         }
         if (starting) return;
@@ -940,33 +1176,18 @@
             starting = false;
             host.classList.remove('is-loading');
             if (!document.body.classList.contains('in-map')) return;
-            active = true;
-            map.closePopup();
-            document.body.classList.add('is-3d');
-            host.setAttribute('aria-hidden', 'false');
-            if (window.innerWidth <= 760 && window._zgSetSheet) window._zgSetSheet('peek');
-            if (item) setSelected(item);
-            resize();
-            var z = map.getZoom(), size = map.getSize();
-            var ll = map.containerPointToLatLng([size.x / 2 + off.x, size.y / 2 + off.y]);
-            var start = toLocal(ll);
-            setPose(pose(start, distForZoom(z, ll.lat), 0.001, 0));
-            shadowDirty();
-            invalidate();
+            activate(item);
             /* Kunci kontrol sampai kamera selesai turun, supaya roda mouse yang masih berputar tidak memotongnya */
             controls.enabled = false;
             entering = wheelHeld = true;
             lastWheel = performance.now();
-            flyTo(item ? focusPose(item) : pose(start, 330, STREET_TILT, 0.35), item ? 1700 : 1300, function () {
+            flyTo(focusPose(item), 1700, function () {
                 entering = false;
                 controls.enabled = true;
             });
         }).catch(function (err) {
-            starting = false;
-            host.classList.remove('is-loading');
-            broken = true;
-            console.warn('Peta 3D tidak dapat dibuka:', err);
-            if (item) focus2d(item.marker);
+            loadFailed(err);
+            focus2d(item.marker);
         });
     }
 
@@ -976,6 +1197,7 @@
         tween = null;
         if (frameId) { cancelAnimationFrame(frameId); frameId = 0; }
         document.body.classList.remove('is-3d');
+        host.classList.remove('is-glide');
         host.setAttribute('aria-hidden', 'true');
         setSelected(null);
         if (compassSvg) compassSvg.style.transform = '';
@@ -994,6 +1216,7 @@
     }
     function exit(animated, done) {
         if (!active || (leaving && animated)) return;
+        stopGlide();
         var t = controls.target, ll = toLatLng(t.x, t.z);
         setSelected(null);
         applyOffset();
@@ -1128,7 +1351,7 @@
             if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || Date.now() - down.t > 600) return;
             var it = pick(e);
             /* Diabaikan selama kamera masih bergerak, supaya klik ganda dihitung satu kali */
-            if (it && it === selected) { if (!tween) goBack(); }
+            if (it && it === selected) { if (!tween && !glide) goBack(); }
             else if (it) select(it);
             else if (selected) clearSelected();
         });
@@ -1176,21 +1399,26 @@
         if (active || starting || map._smoothZooming || !document.body.classList.contains('in-map')) return;
         var goal = target;
         target = null;
-        if (broken || map.getZoom() < ENTER_ZOOM) return;
+        if (broken) return;
+        if (map.getZoom() < ENTER_ZOOM) { warm(); return; }
         if (goal) { enter(goal); return; }
-        prevView = null;
-        var w = map.smoothWheelZoom, at = toLocal((w && w._anchorLatLng) || map.getCenter()), best = null, bd = SNAP_REACH;
-        items.forEach(function (it) {
-            var d = Math.hypot(it.px - at.x, it.pz - at.z);
-            if (d < bd && map.hasLayer(window[LAYER_POINT[it.jenis]])) { bd = d; best = it; }
-        });
-        enter(best);
+        glideIn();
     }
     map.on('zoomend', maybeEnter);
-    /* Saat roda mouse masih berputar, hentikan animasi 2D begitu melewati ambang */
+    /* Roda masih berputar: 3D mengambil alih di tengah gerakan, tepat setelah langkah zoom 2D ini selesai */
+    var handover = false;
     map.on('zoom', function () {
         var w = map.smoothWheelZoom;
-        if (!active && w && w._zooming && map.getZoom() >= ENTER_ZOOM + 0.25) setTimeout(function () { w._onInterrupt(); }, 0);
+        if (active || broken) return;
+        if (map.getZoom() >= WARM_ZOOM) warm();
+        if (handover || !w || !w._zooming || map.getZoom() < ENTER_ZOOM || w._targetZoom < ENTER_ZOOM) return;
+        handover = true;
+        Promise.resolve().then(function () { handover = false; glideIn(); });
+    });
+    var idleTimer = 0;
+    map.on('moveend', function () {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(warm, 500);
     });
     map.on('layeradd layerremove', function (e) {
         var hit = JENIS.some(function (j) { return e.layer === window[LAYER_POINT[j]] || e.layer === window[LAYER_BUFFER[j]]; });
@@ -1271,5 +1499,5 @@
         }
     };
     /* Status ringkas untuk pengujian otomatis dan pelacakan masalah di konsol */
-    window._zg3d = { state: function () { return { active: active, ready: ready, selected: selected && selected.title, tiles: ready ? Object.keys(tiles).length : 0, queue: buildQueue.length, tween: !!tween, dist: ready ? camera.position.distanceTo(controls.target) : 0, info: ready ? renderer.info.render : null }; } };
+    window._zg3d = { ground: function (x, y) { var g = ready && groundAt(x, y), ll = g && toLatLng(g.x, g.z); return ll ? [ll.lat, ll.lng] : [0, 0]; }, state: function () { return { active: active, ready: ready, selected: selected && selected.title, tiles: ready ? Object.keys(tiles).length : 0, queue: buildQueue.length, tween: !!(tween || glide), pose: ready ? currentPose() : null, dist: ready ? camera.position.distanceTo(controls.target) : 0, info: ready ? renderer.info.render : null }; } };
 })();
