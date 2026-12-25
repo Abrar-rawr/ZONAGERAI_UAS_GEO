@@ -1,0 +1,606 @@
+/* ============================================================
+   LANDING 3D
+   ============================================================ */
+.mp-stage,
+.shop3d,
+.zg-3d-btn {
+    display: none;
+}
+
+/* Peta timbul keluar dari bingkai kartu dan memakai ruang kanan hero sepenuhnya */
+.hero-3d .hero {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    gap: 24px;
+}
+.hero-3d .map-preview,
+.hero-3d .map-preview:hover {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    transform: none;
+}
+.hero-3d .mp-canvas-wrap {
+    background: none;
+    padding: 0;
+    overflow: visible;
+}
+.hero-3d .mp-svg,
+.hero-3d .mp-scale,
+.hero-3d .mp-coord,
+.hero-3d .mp-live-dot {
+    display: none;
+}
+.hero-3d .mp-stage {
+    display: block;
+    height: clamp(360px, calc(100dvh - 370px), 560px);
+    margin: 4px -64px 0 -48px;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.hero-3d .mp-stage:active {
+    cursor: grabbing;
+}
+.mp-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.hero-3d .mp-head {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    padding: 0 20px;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+}
+.hero-3d .mp-title {
+    align-items: center;
+}
+.hero-3d .mp-sub {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text-secondary);
+}
+.hero-3d .mp-compass {
+    top: 12px;
+    right: -20px;
+}
+.hero-3d .mp-foot {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+    margin: 0 auto;
+    border: 0;
+    padding: 0 20px;
+}
+
+.has-3d .shop3d {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.2fr);
+    gap: 32px;
+    align-items: center;
+    margin: 0 0 28px;
+    padding: 12px 0;
+}
+.shop3d-copy h3 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.shop3d-copy p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+.shop3d-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+}
+.shop3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.shop3d-grid button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--text-primary);
+    font: 400 12.5px/18px var(--font-sans);
+    text-align: center;
+    cursor: pointer;
+}
+.shop3d-grid button:hover strong {
+    color: var(--accent);
+}
+.shop3d-view {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 0.86;
+}
+.shop3d-grid strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+.shop3d-n {
+    color: var(--text-muted);
+}
+
+/* ============================================================
+   TOMBOL 3D DI POPUP 2D
+   ============================================================ */
+.has-3d .zg-pop-actions {
+    flex-direction: column;
+    gap: 8px;
+}
+.has-3d .zg-3d-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+}
+.has-3d .zg-3d-btn:hover {
+    background-color: var(--bg-hover);
+}
+
+/* ============================================================
+   PETA 3D
+   ============================================================ */
+#map3d {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    visibility: hidden;
+    opacity: 0;
+    background-color: var(--bg-map);
+    transition: opacity 320ms ease, visibility 0s linear 320ms;
+    font-family: var(--font-sans);
+    --m3-left: calc(var(--sidebar-w) + 16px);
+}
+body.panel-closed #map3d {
+    --m3-left: 16px;
+}
+body.is-3d #map3d {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 320ms ease;
+}
+.m3-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    cursor: grab;
+    touch-action: none;
+}
+.m3-canvas:active {
+    cursor: grabbing;
+}
+body.is-3d #legendbox,
+body.is-3d #mapHud,
+body.is-3d #mapActivePill {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden;
+}
+#mapCompass svg {
+    transition: none;
+}
+
+.m3-zoom {
+    position: absolute;
+    top: 16px;
+    left: var(--m3-left);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+}
+.m3-zoom button {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font: 400 18px/1 var(--font-sans);
+    cursor: pointer;
+}
+.m3-zoom button + button {
+    border-top: 1px solid var(--line);
+}
+.m3-zoom button:hover {
+    background-color: var(--bg-raised);
+}
+
+.m3-top {
+    position: absolute;
+    top: 16px;
+    left: calc(var(--m3-left) + 48px);
+    right: 210px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+}
+body.panel-closed .m3-top {
+    left: 178px;
+}
+.m3-back,
+.m3-hint {
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+.m3-back {
+    gap: 6px;
+    padding: 0 14px 0 10px;
+    color: var(--text-primary);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+    pointer-events: auto;
+}
+.m3-back:hover {
+    background-color: var(--bg-raised);
+    border-color: var(--line-strong);
+}
+.m3-hint {
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.m3-bar {
+    position: absolute;
+    left: var(--m3-left);
+    bottom: 34px;
+    max-width: calc(100vw - var(--m3-left) - 16px);
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+    color: var(--text-primary);
+}
+.m3-bar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    margin-bottom: 9px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-muted);
+}
+.m3-bar-head strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.m3-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.m3-chips button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+    font: 500 13px/1 var(--font-sans);
+    cursor: pointer;
+}
+.m3-chips button b {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+.m3-chips button:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+}
+.m3-chips button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.m3-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.m3-check input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--selection);
+}
+.m3-attr {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 4px 10px;
+    border-top-left-radius: 8px;
+    background-color: var(--bg-surface);
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--text-muted);
+}
+#map3d .m3-attr a,
+#map3d .m3-attr a:visited {
+    color: var(--text-secondary) !important;
+}
+
+.m3-detail {
+    position: absolute;
+    top: 72px;
+    right: 16px;
+    width: 308px;
+    max-height: calc(100dvh - 118px);
+    display: none;
+    flex-direction: column;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+    color: var(--text-primary);
+    overflow: hidden;
+}
+body.m3-has-detail .m3-detail {
+    display: flex;
+}
+.m3-d-head {
+    position: relative;
+    flex: none;
+    padding: 14px 48px 12px 16px;
+    border-bottom: 1px solid var(--line);
+}
+.m3-d-head h2 {
+    margin: 9px 0 0;
+    font-size: 17px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+.m3-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.m3-close:hover {
+    background-color: var(--bg-raised);
+}
+.m3-d-body {
+    overflow-y: auto;
+    padding: 6px 16px 14px;
+}
+.m3-d-body dl {
+    margin: 0 0 14px;
+}
+.m3-row {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 18px;
+}
+.m3-row dt {
+    color: var(--text-secondary);
+}
+.m3-row dd {
+    margin: 0;
+    font-weight: 500;
+}
+.m3-row small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+.m3-row .mono {
+    font-size: 12px;
+}
+.m3-d-body .zg-gmaps-btn {
+    width: 100%;
+    box-sizing: border-box;
+}
+.m3-d-body h3 {
+    margin: 16px 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+}
+.m3-near {
+    display: grid;
+    grid-template-columns: 8px 1fr auto;
+    align-items: center;
+    gap: 9px;
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-primary);
+    font: 400 13px/18px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+}
+.m3-near:hover {
+    background-color: var(--bg-raised);
+}
+.m3-near-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.m3-near .mono {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.m3-note {
+    margin: 12px 0 0;
+    font-size: 11.5px;
+    line-height: 16px;
+    color: var(--text-muted);
+}
+
+#map3d button:focus-visible,
+#map3d a:focus-visible,
+.shop3d-grid button:focus-visible,
+.zg-3d-btn:focus-visible,
+.m3-canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.m3-canvas:focus-visible {
+    outline-offset: -3px;
+}
+
+/* ============================================================
+   LAYAR SEMPIT
+   ============================================================ */
+@media (max-width: 1240px) {
+    .m3-hint {
+        display: none;
+    }
+}
+@media (max-width: 960px) {
+    .hero-3d .hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .hero-3d .mp-stage {
+        height: min(76vw, 520px);
+        margin: 0 -12px 8px;
+    }
+    .hero-3d .mp-compass {
+        top: 0;
+        right: 0;
+    }
+    .has-3d .shop3d {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+@media (max-width: 760px) {
+    #map3d,
+    body.panel-closed #map3d {
+        --m3-left: 12px;
+    }
+    .m3-zoom {
+        top: calc(12px + env(safe-area-inset-top, 0px));
+    }
+    .m3-zoom button {
+        width: 38px;
+        height: 40px;
+    }
+    .m3-top,
+    body.panel-closed .m3-top {
+        top: calc(64px + env(safe-area-inset-top, 0px));
+        left: auto;
+        right: 12px;
+    }
+    .m3-back {
+        height: 40px;
+    }
+    .m3-bar {
+        left: 12px;
+        right: 12px;
+        max-width: none;
+        bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 12px;
+    }
+    .m3-bar-head span {
+        display: none;
+    }
+    .m3-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 -12px;
+        padding: 0 12px;
+        scrollbar-width: none;
+    }
+    .m3-chips button {
+        flex: none;
+        height: 38px;
+    }
+    .m3-attr {
+        right: auto;
+        left: 0;
+        bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+        font-size: 9.5px;
+        line-height: 14px;
+        padding: 3px 12px;
+        white-space: nowrap;
+        border-radius: 0;
+    }
+    body.m3-has-detail .m3-bar {
+        display: none;
+    }
+    .m3-detail {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+        max-height: 38dvh;
+    }
+    .shop3d-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

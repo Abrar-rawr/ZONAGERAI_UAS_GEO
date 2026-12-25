@@ -18,6 +18,7 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="./custom_code/custom.css">
+        <link rel="stylesheet" href="./custom_code/map3d.css">
         <title>ZonaGerai · Peta Ritel Modern &amp; Warung Kota Banjarmasin</title>
         <script>
             try {
@@ -115,6 +116,7 @@
                                     <span class="mono">U</span>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l4.5 14-4.5-3-4.5 3L12 3Z" fill="var(--accent)"/><path d="M12 14l4.5 3L12 21l-4.5-4 4.5-3Z" fill="currentColor" opacity="0.28"/></svg>
                                 </div>
+                                <div class="mp-stage" id="heroStage"></div>
                                 <svg id="heroMapSvg" class="mp-svg" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
                                 <div class="mp-scale" aria-hidden="true">
                                     <span class="mp-scale-bar"></span>
@@ -189,6 +191,19 @@
                         </div>
                     </div>
 
+                    <div class="shop3d reveal" id="shop3d" style="--d:0.08s">
+                        <div class="shop3d-copy">
+                            <h3>Perbesar sampai ke tokonya</h3>
+                            <p>Begitu peta diperbesar ke tingkat jalan, kota berubah menjadi 3D: jalan, sungai, bangunan sekitar, dan gerainya. Pilih satu untuk langsung berdiri di depannya.</p>
+                        </div>
+                        <div class="shop3d-grid" id="shop3dGrid">
+                            <button type="button" data-jenis="WARUNG"><span class="shop3d-view"></span><strong>Warung tradisional</strong><span class="shop3d-n">146 titik, radius 300&thinsp;m</span></button>
+                            <button type="button" data-jenis="ALFAMART"><span class="shop3d-view"></span><strong>Alfamart</strong><span class="shop3d-n">84 titik, radius 500&thinsp;m</span></button>
+                            <button type="button" data-jenis="INDOMARET"><span class="shop3d-view"></span><strong>Indomaret</strong><span class="shop3d-n">75 titik, radius 500&thinsp;m</span></button>
+                            <button type="button" data-jenis="MINIMARKET"><span class="shop3d-view"></span><strong>Minimarket alternatif</strong><span class="shop3d-n">54 titik, radius 500&thinsp;m</span></button>
+                        </div>
+                    </div>
+
                     <div class="ov-features" id="metode">
                         <article class="fcard reveal" style="--d:0.06s">
                             <div class="fcard-ic ic-amber" aria-hidden="true">
@@ -227,7 +242,7 @@
                     <footer class="ov-foot reveal" style="--d:0.12s">
                         <div class="ov-foot-text">
                             <span>ZonaGerai · Proyek Geoinformatika Universitas Lambung Mangkurat</span>
-                            <span class="ov-foot-meta">Dibangun dengan QGIS &amp; Leaflet</span>
+                            <span class="ov-foot-meta">Dibangun dengan QGIS, Leaflet &amp; three.js</span>
                         </div>
                         <span class="ov-foot-coord mono">3.319° S · 114.590° E · Banjarmasin</span>
                     </footer>
@@ -374,11 +389,11 @@
                     </div>
                     <div class="info-card">
                         <h3>Panduan navigasi</h3>
-                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
+                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Perbesar sampai tingkat jalan untuk masuk ke tampilan 3D, lalu jauhkan kamera untuk kembali ke peta 2D. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
                     </div>
                     <div class="info-card">
                         <h3>Sumber proyek</h3>
-                        <p>Proyek Geoinformatika Universitas Lambung Mangkurat, disusun dengan QGIS dan Leaflet.</p>
+                        <p>Proyek Geoinformatika Universitas Lambung Mangkurat, disusun dengan QGIS, Leaflet, dan three.js. Jalan, sungai, dan bangunan 3D berasal dari OpenStreetMap dan Overture Maps.</p>
                     </div>
                 </div>
             </div>
@@ -1606,7 +1621,7 @@
             html += '<div class="zg-pop-row">' + POP_ICONS.radius + '<span>Zona layanan <strong class="mono">' + cfg.radius + '</strong></span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
             html += '</div>';
-            html += '<div class="zg-pop-actions"><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
+            html += '<div class="zg-pop-actions"><button type="button" class="zg-3d-btn" data-zg3d>Lihat bangunan 3D</button><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
             html += '</div></div>';
             return html;
         }
@@ -1659,6 +1674,10 @@
             cls: 'alfamart', dot: 'alfa', label: 'Alfamart', radius: '500\u2009m', icon: 'markers/logo_alfamart.png', wide: true, color: '#dc2626'
         });
         </script>
+        <script src="data/3d/index.js"></script>
+        <script src="./custom_code/gerai3d.js"></script>
         <script src="./custom_code/custom.js"></script>
+        <script src="./custom_code/map3d.js"></script>
+        <script src="./custom_code/landing3d.js"></script>
     </body>
 </html>

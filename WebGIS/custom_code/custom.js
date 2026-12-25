@@ -170,6 +170,7 @@
     var ORDER = { WARUNG: 0, ALFAMART: 1, INDOMARET: 2, MINIMARKET: 3 };
     var index = [];
     sources.forEach(function (s) {
+        var order = 0;
         s.layer.eachLayer(function (m) {
             var p = (m.feature && m.feature.properties) || {};
             var nama = p.NAMA || '(tanpa nama)';
@@ -180,6 +181,7 @@
             if (m.feature && m.feature.properties) m.feature.properties._KELURAHAN = kelName;
             index.push({
                 marker: m,
+                order: order++,
                 jenis: s.jenis,
                 label: s.label,
                 dot: s.dot,
@@ -194,10 +196,17 @@
         if (a.jenis !== b.jenis) return ORDER[a.jenis] - ORDER[b.jenis];
         return a.title.localeCompare(b.title);
     });
+    window._zgGerai = index;
+    window._zgGeraiForKel = function (nama) { return getGeraiForWil(nama); };
 
     var kelLayers = {};
     var kelGeraiCache = {};
     var wilSelect = $('wilSelect');
+    window._zgSelectKelByName = function (nama) {
+        var l = kelLayers[nama];
+        if (l && selectedKel !== l) window._onSelectKel(l.feature, l);
+    };
+    window._zgStopHeroWaves = function () { stopHeroWaves(); };
     var kelByKec = {};
     if (typeof KELURAHAN_LAYERS !== 'undefined') {
         KELURAHAN_LAYERS.forEach(function (grp) {
@@ -294,7 +303,7 @@
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
             stopHeroWaves();
-        } else if (_heroWaveStart && !document.body.classList.contains('in-map')) {
+        } else if (_heroWaveStart && !window._zgHero3D && !document.body.classList.contains('in-map')) {
             _heroWaveStart();
         }
     });
@@ -648,7 +657,7 @@
         if (typeof layer_basemap_surface !== 'undefined') layer_basemap_surface.setStyle(style_basemap_surface_0);
         kelStyle();
         updateBufferStyles();
-        if (!document.body.classList.contains('in-map')) renderHeroPreview();
+        if (!document.body.classList.contains('in-map') && !window._zgHero3D) renderHeroPreview();
     }
 
     function toggleTheme(ev) {
@@ -706,7 +715,9 @@
     /* Transisi sinematik masuk ke peta interaktif */
     var enterVeil = $('enterVeil');
     var enteredMap = false;
-    function enterInteractiveMap() {
+    /* `after` dipakai pratinjau 3D untuk langsung menuju wilayah atau gerai tertentu */
+    function enterInteractiveMap(after) {
+        var next = typeof after === 'function' ? after : null;
         if (enteredMap) return;
         enteredMap = true;
         stopHeroWaves();
@@ -719,7 +730,7 @@
         setTimeout(function () {
             document.body.classList.add('in-map');
             map.invalidateSize();
-            if (!location.hash) {
+            if (!location.hash && !next) {
                 if (window.innerWidth > 760 && typeof getDefaultDesktopView === 'function') {
                     var dv = getDefaultDesktopView();
                     map.setMinZoom(Math.max(10, Math.min(dv.zoom - 1.4, 12)));
@@ -742,6 +753,8 @@
                 }
             }
             updateMapHud();
+            if (next) next();
+            else if (location.hash && window._zgMaybeEnter3D) setTimeout(window._zgMaybeEnter3D, 900);
         }, 200);
         setTimeout(function () {
             document.body.classList.add('map-ready');
@@ -750,6 +763,8 @@
         }, 1100);
     }
 
+    window._zgEnterMap = enterInteractiveMap;
+
     var btnBackHome = $('btnBackHome');
     if (btnBackHome) {
         btnBackHome.onclick = function () {
@@ -757,7 +772,7 @@
             document.body.classList.remove('in-map', 'map-ready');
             landing.classList.remove('hidden', 'gone');
             landing.scrollTop = 0;
-            renderHeroPreview();
+            if (!window._zgHero3D) renderHeroPreview();
         };
     }
 
@@ -834,6 +849,7 @@
     }
 
     var _didDrag = false;
+    window._zgSetSheet = setMobileSheet;
     function attachSheetSwipe(el) {
         if (!el) return;
         var dragY = null;
