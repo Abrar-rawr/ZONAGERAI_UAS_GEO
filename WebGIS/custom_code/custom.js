@@ -1079,6 +1079,12 @@
 
         var hasJenisFilter = filterJenisSet.size > 0;
         var shown = hasJenisFilter ? matched.filter(function (i) { return filterJenisSet.has(i.jenis); }) : matched;
+        var myLoc = window._zgMyLoc || null;
+        if (myLoc) {
+            shown.forEach(function (i) { i.dist = i.marker.getLatLng().distanceTo(myLoc.latlng); });
+            shown = shown.slice().sort(function (a, b) { return a.dist - b.dist; });
+        }
+        if ($('kpMeta')) $('kpMeta').textContent = myLoc ? 'Gerai terdekat dari lokasimu' : 'Daftar gerai';
         lastShownItems = shown;
         if (kpCount) kpCount.textContent = shown.length;
         if (spTitle) spTitle.textContent = filterWil ? ('Kel. ' + filterWil) : 'Seluruh Banjarmasin';
@@ -1125,9 +1131,14 @@
             sub.textContent = it.label + (it.kelurahan ? ' · Kel. ' + it.kelurahan : (it.kecamatan ? ' · Kec. ' + it.kecamatan : ''));
 
             var goEl = document.createElement('span');
-            goEl.className = 'kp-go';
-            goEl.setAttribute('aria-hidden', 'true');
-            goEl.textContent = '›';
+            if (myLoc) {
+                goEl.className = 'kp-dist mono';
+                goEl.textContent = window._zgFmtDist(it.dist);
+            } else {
+                goEl.className = 'kp-go';
+                goEl.setAttribute('aria-hidden', 'true');
+                goEl.textContent = '›';
+            }
 
             body.appendChild(nameEl);
             body.appendChild(sub);
@@ -1138,6 +1149,13 @@
         });
         kpList.appendChild(frag);
     }
+
+    /* Dipakai lokasi.js */
+    window._zgRefreshList = renderGeraiList;
+    window._zgOpenTab = openTab;
+    window._zgKelAt = function (ll) { return findKelForPoint(ll.lng, ll.lat); };
+    window._zgClearKel = function () { if (filterWil) resetSelection(false); };
+    window._zgFitInsets = getKelFitOpts;
 
     var CATEGORY_LAYERS = {
         WARUNG: { point: 'layer_Tititk_Warung_10', buffer: 'layer_Buffer_Warung_300m_6' },

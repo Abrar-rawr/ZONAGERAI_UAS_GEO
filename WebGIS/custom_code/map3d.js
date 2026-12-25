@@ -535,6 +535,47 @@
         invalidate();
     }
 
+    /* ---------- Lokasi pengguna ---------- */
+    var me = null;
+    function meTexture() {
+        var cv = document.createElement('canvas');
+        cv.width = cv.height = 96;
+        var c = cv.getContext('2d');
+        [[46, 'rgba(37,99,235,0.28)'], [30, '#ffffff'], [22, '#2563eb']].forEach(function (r) {
+            c.fillStyle = r[1];
+            c.beginPath();
+            c.arc(48, 48, r[0], 0, Math.PI * 2);
+            c.fill();
+        });
+        var t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+    }
+    function syncMe() {
+        if (!ready) return;
+        var loc = window._zgMyLoc;
+        if (!me) {
+            if (!loc) return;
+            me = new THREE.Group();
+            var disc = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.16, depthWrite: false }));
+            disc.renderOrder = -17;
+            /* depthTest mati supaya titik tetap terlihat walau berada di balik bangunan */
+            var dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: meTexture(), depthTest: false, transparent: true, fog: false }));
+            dot.renderOrder = 30;
+            me.add(disc, dot);
+            me.userData = { disc: disc, dot: dot };
+            scene.add(me);
+        }
+        me.visible = !!loc;
+        if (loc) {
+            var p = toLocal(loc.latlng), r = Math.max(4, Math.min(500, loc.accuracy));
+            me.position.set(p.x, 0.07, p.z);
+            me.userData.disc.scale.set(r, 1, r);
+        }
+        if (selected) renderDetail(selected);
+        invalidate();
+    }
+
     /* ---------- Tema ---------- */
     function applyTheme() {
         if (!ready) return;
@@ -624,6 +665,7 @@
             ready = true;
             applyTheme();
             syncLayers();
+            syncMe();
             bindPointer();
             resize();
         });
@@ -726,6 +768,8 @@
                 s.scale.set(size, size * 152 / 128, 1);
             });
         });
+
+        if (me && me.visible) me.userData.dot.scale.setScalar(34 * px * me.position.distanceTo(camera.position));
 
         if (selected) {
             var top = stores[selected.jenis].h, calm = ZG3D.reducedMotion();
@@ -980,6 +1024,7 @@
             '<div class="m3-d-body"><dl>' +
             row('Kelurahan', escHtml(it.kelurahan || '-')) +
             row('Kecamatan', escHtml(it.kecamatan || '-')) +
+            (window._zgMyLoc ? row('Dari lokasimu', window._zgFmtDist(ll.distanceTo(window._zgMyLoc.latlng))) : '') +
             row('Radius layanan', cat.radius + ' m') +
             row('Gerai di radius ini', inside.length ? inside.length + ' <small>(' + warung + ' warung, ' + (inside.length - warung) + ' ritel modern)</small>' : 'Tidak ada gerai lain') +
             (same ? row(cat.short + ' terdekat', meters(same.d)) : '') +
@@ -1123,6 +1168,18 @@
         });
     };
     window._zgMaybeEnter3D = maybeEnter;
+    window._zg3dMe = {
+        sync: syncMe,
+        /* Mengarahkan kamera ke pengguna; false bila peta sedang 2D */
+        fly: function () {
+            if (!active || leaving || !window._zgMyLoc) return false;
+            clearSelected();
+            entering = false;
+            controls.enabled = true;
+            flyTo(pose(toLocal(window._zgMyLoc.latlng), 260, STREET_TILT, controls.getAzimuthalAngle()), 1300);
+            return true;
+        }
+    };
     /* Status ringkas untuk pengujian otomatis dan pelacakan masalah di konsol */
     window._zg3d = { state: function () { return { active: active, ready: ready, selected: selected && selected.title, tiles: ready ? Object.keys(tiles).length : 0, queue: buildQueue.length, tween: !!tween, dist: ready ? camera.position.distanceTo(controls.target) : 0, info: ready ? renderer.info.render : null }; } };
 })();

@@ -19,6 +19,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="./custom_code/custom.css">
         <link rel="stylesheet" href="./custom_code/map3d.css">
+        <link rel="stylesheet" href="./custom_code/lokasi.css">
         <title>ZonaGerai · Peta Ritel Modern &amp; Warung Kota Banjarmasin</title>
         <script>
             try {
@@ -349,6 +350,7 @@
                             </div>
                         </div>
                     </div>
+                    <div class="loc-card" id="locCard" role="status" hidden></div>
                     <div class="rp-sec-row">
                         <div class="rp-sec-title" id="kpMeta">Daftar gerai</div>
                         <span class="rp-sec-count mono" id="kpCount">0</span>
@@ -389,7 +391,7 @@
                     </div>
                     <div class="info-card">
                         <h3>Panduan navigasi</h3>
-                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Perbesar sampai tingkat jalan untuk masuk ke tampilan 3D, lalu jauhkan kamera untuk kembali ke peta 2D. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
+                        <p>Klik wilayah kelurahan pada peta untuk memperbesar area, mengaktifkan sorotan wilayah, dan menyaring daftar gerai di dalamnya. Tekan <strong>Lokasi saya</strong> untuk melihat posisimu dan mengurutkan gerai dari yang terdekat; lokasi hanya dipakai di perangkatmu dan tidak dikirim ke mana pun. Perbesar sampai tingkat jalan untuk masuk ke tampilan 3D, lalu jauhkan kamera untuk kembali ke peta 2D. Klik kembali wilayah yang sama atau tombol <strong>Reset</strong> untuk kembali ke tampilan kota. Buka tab <strong>Layer</strong> untuk menyalakan zona buffer atau mengatur batas wilayah.</p>
                     </div>
                     <div class="info-card">
                         <h3>Sumber proyek</h3>
@@ -407,6 +409,11 @@
         <div id="toppills" role="toolbar" aria-label="Kontrol peta">
             <button id="btnBackHome" type="button" aria-label="Kembali ke beranda" title="Kembali ke beranda">
                 <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+            </button>
+            <span class="tp-div" aria-hidden="true"></span>
+            <button id="btnLocate" type="button" aria-label="Tampilkan lokasi saya dan gerai terdekat" title="Lokasi saya" aria-pressed="false">
+                <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                <span>Lokasi saya</span>
             </button>
             <span class="tp-div" aria-hidden="true"></span>
             <button id="btnResetMap" type="button" title="Reset tampilan peta">
@@ -1619,6 +1626,7 @@
             html += '<div class="zg-pop-rows">';
             html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>' + lokasi + '</span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.radius + '<span>Zona layanan <strong class="mono">' + cfg.radius + '</strong></span></div>';
+            if (window._zgMyLoc) html += '<div class="zg-pop-row">' + POP_ICONS.pin + '<span>' + window._zgFmtDist(ll.distanceTo(window._zgMyLoc.latlng)) + ' dari lokasimu</span></div>';
             html += '<div class="zg-pop-row">' + POP_ICONS.coord + '<span class="mono">' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + '</span></div>';
             html += '</div>';
             html += '<div class="zg-pop-actions"><button type="button" class="zg-3d-btn" data-zg3d>Lihat bangunan 3D</button><a class="zg-gmaps-btn" href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer"><span>Buka Rute di Google Maps</span>' + POP_ICONS.ext + '</a></div>';
@@ -1678,6 +1686,7 @@
         <script src="./custom_code/gerai3d.js"></script>
         <script src="./custom_code/custom.js"></script>
         <script src="./custom_code/map3d.js"></script>
+        <script src="./custom_code/lokasi.js"></script>
         <script src="./custom_code/landing3d.js"></script>
     </body>
 </html>
