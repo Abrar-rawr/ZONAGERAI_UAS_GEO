@@ -151,23 +151,27 @@
     inset: 0;
     z-index: 900;
     visibility: hidden;
-    opacity: 0;
-    background-color: var(--bg-map);
-    transition: opacity 320ms ease, visibility 0s linear 320ms;
     font-family: var(--font-sans);
     --m3-left: calc(var(--sidebar-w) + 16px);
 }
 body.panel-closed #map3d {
     --m3-left: 16px;
 }
-body.is-3d #map3d {
+body.is-3d #map3d,
+#map3d.is-ghost {
     visibility: visible;
-    opacity: 1;
-    transition: opacity 320ms ease;
 }
-/* Masuk lewat zoom: pudar silang lebih panjang, peta 2D di belakangnya ikut bergerak */
-body.is-3d #map3d.is-glide {
-    transition: opacity 460ms ease-in-out;
+/* Gerakan masih dipegang peta 2D: 3D hanya tampil, sentuhan diteruskan ke bawah */
+#map3d.is-mirror,
+#map3d.is-mirror * {
+    pointer-events: none;
+}
+/* Kebalikannya: peta 2D yang tampil, tetapi kanvas ini masih menerima sisa gerakan */
+#map3d.is-ghost .m3-canvas {
+    opacity: 0;
+}
+#map3d.is-ghost > :not(.m3-canvas) {
+    visibility: hidden;
 }
 .m3-canvas {
     display: block;
