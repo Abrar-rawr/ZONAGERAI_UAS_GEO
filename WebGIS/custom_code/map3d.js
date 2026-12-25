@@ -664,7 +664,15 @@
             controls.maxPolarAngle = 1.42;
             controls.zoomSpeed = 2;
             controls.addEventListener('change', onControlChange);
-            controls.addEventListener('start', function () { tween = null; stopGlide(); });
+            controls.addEventListener('start', function () {
+                /*
+                 * MapControls mengirim 'start' lagi saat satu dari dua jari terangkat, walaupun sedang dikunci.
+                 * Animasi masuk dan keluar tidak boleh batal karenanya, sebab penutupnya yang membuka kunci.
+                 */
+                if (entering || leaving) return;
+                tween = null;
+                stopGlide();
+            });
 
             models = ZG3D.createModels(function () { invalidate(); });
             buildStores();
@@ -1215,7 +1223,7 @@
         });
     }
     function exit(animated, done) {
-        if (!active || (leaving && animated)) return;
+        if (!active || (leaving && animated && tween)) return;
         stopGlide();
         var t = controls.target, ll = toLatLng(t.x, t.z);
         setSelected(null);
@@ -1462,6 +1470,7 @@
         $('mapCompass').addEventListener('click', function (e) {
             if (!active) return;
             e.stopImmediatePropagation();
+            if (entering || leaving) return;
             var p = currentPose();
             p.az = 0;
             flyTo(p, 500);
