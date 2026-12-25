@@ -66,8 +66,8 @@
 
     var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     elHint.textContent = coarse
-        ? 'Dua jari untuk memutar dan memperbesar, ketuk toko untuk detail'
-        : 'Klik kanan + geser untuk memutar, klik toko terpilih untuk melihat radiusnya';
+        ? 'Dua jari untuk memutar dan memperbesar, ketuk toko terpilih untuk kembali'
+        : 'Klik kanan + geser untuk memutar, klik toko terpilih untuk kembali';
 
     JENIS.forEach(function (j) {
         var b = document.createElement('button');
@@ -885,7 +885,7 @@
     function zoomForDist(d, lat) {
         return Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * window.innerHeight / (2 * d * Math.tan(FOV * Math.PI / 360)));
     }
-    /* Tampilan kedua, dibuka dengan mengklik gerai terpilih: seluruh lingkaran radius layanan masuk layar */
+    /* Tampilan kedua, dibuka lewat tombol di panel: seluruh lingkaran radius layanan masuk layar */
     function radiusPose(it) {
         return pose({ x: it.place.x, z: it.place.z }, fitDist(CATS[it.jenis].radius), RADIUS_TILT, it.place.rot + 0.42);
     }
@@ -972,6 +972,7 @@
 
     function leave() {
         active = entering = leaving = false;
+        prevView = null;
         tween = null;
         if (frameId) { cancelAnimationFrame(frameId); frameId = 0; }
         document.body.classList.remove('is-3d');
@@ -981,7 +982,17 @@
         controls.enabled = true;
         controls.maxDistance = maxDist();
     }
-    function exit(animated) {
+    /* Klik kedua pada gerai terpilih: kembali ke tampilan 2D sebelum gerai itu dibuka, sama seperti klik kedua pada kelurahan */
+    function goBack() {
+        if (!active || leaving) return;
+        var v = prevView;
+        exit(true, function () {
+            if (v && isNarrow() && v.sheet !== 'desktop') window._zgSetSheet(v.sheet);
+            if (v) map.smoothFlyTo(v.center, v.zoom, { duration: 0.56 });
+            else window._zgFitParent();
+        });
+    }
+    function exit(animated, done) {
         if (!active || (leaving && animated)) return;
         var t = controls.target, ll = toLatLng(t.x, t.z);
         setSelected(null);
@@ -994,7 +1005,10 @@
         lastWheel = performance.now();
         controls.enabled = false;
         controls.maxDistance = 1e5;
-        flyTo(pose({ x: t.x, z: t.z }, distForZoom(z, ll.lat), 0.001, 0), 800, leave);
+        flyTo(pose({ x: t.x, z: t.z }, distForZoom(z, ll.lat), 0.001, 0), 800, function () {
+            leave();
+            if (done) done();
+        });
     }
 
     /* ---------- Pemilihan gerai ---------- */
@@ -1114,7 +1128,7 @@
             if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || Date.now() - down.t > 600) return;
             var it = pick(e);
             /* Diabaikan selama kamera masih bergerak, supaya klik ganda dihitung satu kali */
-            if (it && it === selected) { if (!tween) toggleView(); }
+            if (it && it === selected) { if (!tween) goBack(); }
             else if (it) select(it);
             else if (selected) clearSelected();
         });
@@ -1157,12 +1171,14 @@
 
     /* ---------- Sambungan ke peta 2D ---------- */
     var target = null, broken = false;   /* target: gerai yang sedang dituju dari peta 2D */
+    var prevView = null;                 /* tampilan 2D sebelum gerai diklik; kosong bila masuk dengan zoom manual */
     function maybeEnter() {
         if (active || starting || map._smoothZooming || !document.body.classList.contains('in-map')) return;
         var goal = target;
         target = null;
         if (broken || map.getZoom() < ENTER_ZOOM) return;
         if (goal) { enter(goal); return; }
+        prevView = null;
         var w = map.smoothWheelZoom, at = toLocal((w && w._anchorLatLng) || map.getCenter()), best = null, bd = SNAP_REACH;
         items.forEach(function (it) {
             var d = Math.hypot(it.px - at.x, it.pz - at.z);
@@ -1190,6 +1206,7 @@
         if (active) { select(it); return; }
         if (starting) return;
         /* Perbesar peta 2D ke gerai dulu; 3D melanjutkan dari skala yang sama sampai ke depan toko */
+        prevView = !map._smoothZooming && map.getZoom() < ENTER_ZOOM - 0.1 ? { center: map.getCenter(), zoom: map.getZoom(), sheet: window._zgGetSheet() } : null;
         init().catch(function () {});
         map.closePopup();
         if (isNarrow() && window._zgSetSheet) window._zgSetSheet('peek');
@@ -1235,6 +1252,7 @@
         });
         if (!best) return;
         window._zgEnterMap(function () {
+            prevView = null;
             map.setView(best.marker.getLatLng(), 16, { animate: false });
             enter(best);
         });

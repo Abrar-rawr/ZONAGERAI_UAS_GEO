@@ -850,6 +850,7 @@
 
     var _didDrag = false;
     window._zgSetSheet = setMobileSheet;
+    window._zgGetSheet = getSheetMode;
     function attachSheetSwipe(el) {
         if (!el) return;
         var dragY = null;
@@ -1156,6 +1157,11 @@
     window._zgKelAt = function (ll) { return findKelForPoint(ll.lng, ll.lat); };
     window._zgClearKel = function () { if (filterWil) resetSelection(false); };
     window._zgFitInsets = getKelFitOpts;
+    /* Dipakai map3d.js: satu tingkat di atas gerai, yaitu kelurahan terpilih atau seluruh kota */
+    window._zgFitParent = function () {
+        if (selectedKel) map.smoothFlyToBounds(selectedKel.getBounds(), getKelFitOpts());
+        else fitDefaultView(true);
+    };
 
     var CATEGORY_LAYERS = {
         WARUNG: { point: 'layer_Tititk_Warung_10', buffer: 'layer_Buffer_Warung_300m_6' },
